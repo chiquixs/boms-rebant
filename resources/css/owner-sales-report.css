@@ -893,3 +893,470 @@
     border-color: #BFE3C9;
     background: #F6FBF7;
 }
+
+
+
+/* =========================
+   INTERAKTIF (HOVER / FOCUS / ANIMASI)
+========================= */
+
+/* ----- Filter & ekspor ----- */
+
+.report-toolbar,
+.report-panel {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.report-toolbar:hover {
+    border-color: #C8D7C0;
+}
+
+.filter-field input {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.filter-field input:hover {
+    border-color: #9dba8c;
+}
+
+.filter-button,
+.export-button,
+.pagination-button {
+    transition: 0.2s ease;
+}
+
+.filter-button:hover,
+.export-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 8px 16px rgba(82, 106, 72, 0.14);
+}
+
+.filter-button:active,
+.export-button:active {
+    transform: translateY(0);
+
+    box-shadow: none;
+}
+
+.export-button span {
+    transition: transform 0.2s ease;
+}
+
+.export-button:hover span {
+    transform: translateY(2px);
+}
+
+.filter-button:focus-visible,
+.export-button:focus-visible,
+.pagination-button:focus-visible,
+.filter-field input:focus-visible {
+    outline: 2px solid #9dba8c;
+    outline-offset: 2px;
+}
+
+
+/* ----- Kartu ringkasan ----- */
+
+.report-summary-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.report-summary-card:hover {
+    transform: translateY(-3px);
+
+    border-color: #9dba8c;
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.summary-icon {
+    transition: transform 0.2s ease;
+}
+
+.report-summary-card:hover .summary-icon {
+    transform: scale(1.1);
+}
+
+
+/* ----- Panel grafik ----- */
+
+.report-chart-grid .report-panel:hover {
+    transform: translateY(-3px);
+
+    border-color: #9dba8c;
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.report-chart-grid .report-panel {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.product-performance-panel:hover,
+.transaction-panel:hover {
+    border-color: #C8D7C0;
+
+    box-shadow: 0 10px 24px rgba(37, 40, 35, 0.05);
+}
+
+.chart-bar {
+    transition:
+        height 0.3s ease,
+        background 0.2s ease,
+        transform 0.2s ease;
+
+    transform-origin: bottom center;
+}
+
+.chart-bar:hover {
+    transform: scaleX(1.18);
+}
+
+.chart-column:hover .chart-label {
+    color: #526a48;
+}
+
+.chart-label {
+    transition: color 0.2s ease;
+}
+
+.platform-item {
+    transition: transform 0.2s ease;
+}
+
+.platform-item:hover {
+    transform: translateX(3px);
+}
+
+.platform-progress-fill {
+    transition: filter 0.2s ease;
+}
+
+.platform-item:hover .platform-progress-fill {
+    filter: brightness(0.92);
+}
+
+.panel-tag,
+.completed-badge {
+    transition: transform 0.2s ease;
+}
+
+.panel-heading:hover .panel-tag,
+.panel-heading:hover .completed-badge {
+    transform: scale(1.05);
+}
+
+
+/* ----- Tabel ----- */
+
+.report-table tbody tr {
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.report-table tbody tr:not(:has(.empty-table)):hover {
+    background: #F6FAF3;
+
+    box-shadow: inset 3px 0 0 #9dba8c;
+}
+
+.rank-number,
+.platform-pill,
+.status-completed {
+    transition: transform 0.2s ease;
+}
+
+.report-table tbody tr:hover .rank-number,
+.report-table tbody tr:hover .platform-pill,
+.report-table tbody tr:hover .status-completed {
+    transform: scale(1.05);
+}
+
+.pagination-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+
+/* ----- Animasi muncul halus ----- */
+
+@keyframes sales-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.report-summary-card,
+.report-chart-grid .report-panel {
+    animation: sales-rise 0.3s ease backwards;
+}
+
+.report-summary-card:nth-child(2) { animation-delay: 0.04s; }
+.report-summary-card:nth-child(3) { animation-delay: 0.08s; }
+.report-summary-card:nth-child(4) { animation-delay: 0.12s; }
+
+.report-chart-grid .report-panel:nth-child(2) {
+    animation-delay: 0.06s;
+}
+
+
+/* =========================
+   RESPONSIVE LANJUTAN
+========================= */
+
+@media screen and (max-width: 900px) {
+
+    .export-actions .export-button {
+        flex: 1;
+
+        justify-content: center;
+    }
+
+}
+
+@media screen and (max-width: 800px) {
+
+    /* ----- Tabel -> kartu ----- */
+
+    .report-table,
+    .report-table tbody {
+        display: block;
+
+        white-space: normal;
+    }
+
+    .report-table thead {
+        display: none;
+    }
+
+    .table-responsive {
+        overflow-x: visible;
+    }
+
+    .report-table tbody tr:has(.rank-number),
+    .report-table tbody tr:has(.status-completed) {
+        display: grid;
+
+        gap: 8px 12px;
+
+        padding: 14px;
+
+        margin-bottom: 10px;
+
+        background: #ffffff;
+
+        border: 1px solid #e7e9e4;
+        border-radius: 12px;
+    }
+
+    .report-table tbody tr:has(.rank-number) td,
+    .report-table tbody tr:has(.status-completed) td {
+        min-width: 0;
+
+        padding: 0;
+
+        border: 0;
+
+        font-size: 12px;
+
+        overflow-wrap: anywhere;
+    }
+
+    .report-table tbody tr:has(.rank-number):hover,
+    .report-table tbody tr:has(.status-completed):hover {
+        border-color: #9dba8c;
+    }
+
+    .report-table tbody tr:has(.empty-table) {
+        display: block;
+    }
+
+    .report-table tbody tr:has(.empty-table) td {
+        display: block;
+    }
+
+    /* Performa Produk: rank | nama | unit | omzet */
+
+    .report-table tbody tr:has(.rank-number) {
+        grid-template-columns: auto 1fr 1fr;
+
+        grid-template-areas:
+            "rank name name"
+            "qty qty rev";
+
+        align-items: center;
+    }
+
+    .report-table tbody tr:has(.rank-number) td:nth-child(1) { grid-area: rank; }
+    .report-table tbody tr:has(.rank-number) td:nth-child(2) { grid-area: name; }
+    .report-table tbody tr:has(.rank-number) td:nth-child(3) { grid-area: qty; }
+    .report-table tbody tr:has(.rank-number) td:nth-child(4) { grid-area: rev; text-align: right; }
+
+    /* Riwayat Transaksi: id | tanggal | produk | platform | jumlah | total | status */
+
+    .transaction-table tbody tr:has(.status-completed) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+
+        grid-template-areas:
+            "id   id    status"
+            "prod prod  prod"
+            "date plat  qty"
+            "total total total";
+
+        align-items: start;
+    }
+
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(1) { grid-area: id; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(2) { grid-area: date; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(3) { grid-area: prod; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(4) { grid-area: plat; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(5) { grid-area: qty; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(6) { grid-area: total; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(7) { grid-area: status; justify-self: end; white-space: nowrap; }
+
+    /* label kecil di atas nilai */
+
+    .report-table tbody tr:has(.rank-number) td:nth-child(3)::before,
+    .report-table tbody tr:has(.rank-number) td:nth-child(4)::before,
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(2)::before,
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(4)::before,
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(5)::before,
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(6)::before {
+        display: block;
+
+        margin-bottom: 3px;
+
+        color: #9a9e95;
+
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+    }
+
+    .report-table tbody tr:has(.rank-number) td:nth-child(3)::before { content: "Unit Terjual"; }
+    .report-table tbody tr:has(.rank-number) td:nth-child(4)::before { content: "Total Omzet"; }
+
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(2)::before { content: "Tanggal"; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(4)::before { content: "Platform"; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(5)::before { content: "Jumlah"; }
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(6)::before { content: "Total"; }
+
+    .transaction-table tbody tr:has(.status-completed) td:nth-child(6) {
+        color: #526a48;
+
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .report-table tbody tr:has(.rank-number) td:nth-child(4) {
+        color: #526a48;
+
+        font-weight: 700;
+    }
+
+}
+
+@media screen and (max-width: 560px) {
+
+    .report-toolbar {
+        padding: 16px;
+    }
+
+    .report-filter {
+        flex-direction: column;
+        align-items: stretch;
+
+        width: 100%;
+    }
+
+    .filter-field {
+        width: 100%;
+    }
+
+    .filter-button {
+        width: 100%;
+    }
+
+    .panel-heading {
+        flex-wrap: wrap;
+
+        gap: 8px;
+    }
+
+}
+
+@media screen and (max-width: 380px) {
+
+    .transaction-table tbody tr:has(.status-completed) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        grid-template-areas:
+            "id    status"
+            "prod  prod"
+            "date  plat"
+            "qty   total";
+    }
+
+    .export-actions {
+        flex-wrap: wrap;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .report-toolbar,
+    .report-panel,
+    .filter-field input,
+    .filter-button,
+    .export-button,
+    .export-button span,
+    .pagination-button,
+    .report-summary-card,
+    .summary-icon,
+    .chart-bar,
+    .chart-label,
+    .platform-item,
+    .platform-progress-fill,
+    .panel-tag,
+    .completed-badge,
+    .report-table tbody tr,
+    .rank-number,
+    .platform-pill,
+    .status-completed {
+        transition: none;
+    }
+
+    .report-summary-card,
+    .report-chart-grid .report-panel {
+        animation: none;
+    }
+
+    .filter-button:hover,
+    .export-button:hover,
+    .export-button:hover span,
+    .pagination-button:hover:not(:disabled),
+    .report-summary-card:hover,
+    .report-summary-card:hover .summary-icon,
+    .report-chart-grid .report-panel:hover,
+    .chart-bar:hover,
+    .platform-item:hover,
+    .panel-heading:hover .panel-tag,
+    .panel-heading:hover .completed-badge,
+    .report-table tbody tr:hover .rank-number,
+    .report-table tbody tr:hover .platform-pill,
+    .report-table tbody tr:hover .status-completed {
+        transform: none;
+    }
+}

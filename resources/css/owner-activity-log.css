@@ -565,3 +565,361 @@
         padding: 15px;
     }
 }
+
+
+
+/* =========================
+   INTERAKTIF (HOVER / FOCUS / ANIMASI)
+========================= */
+
+/* ----- Kartu ringkasan ----- */
+
+.activity-summary-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.activity-summary-card:hover {
+    transform: translateY(-3px);
+
+    border-color: #9dba8c;
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.activity-summary-icon {
+    transition: transform 0.2s ease;
+}
+
+.activity-summary-card:hover .activity-summary-icon {
+    transform: scale(1.1);
+}
+
+
+/* ----- Panel ----- */
+
+.activity-filter-panel,
+.activity-table-panel {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.activity-filter-panel:hover,
+.activity-table-panel:hover {
+    border-color: #C8D7C0;
+
+    box-shadow: 0 10px 24px rgba(37, 40, 35, 0.05);
+}
+
+.activity-note {
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.activity-note:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 6px 14px rgba(37, 40, 35, 0.06);
+}
+
+
+/* ----- Filter ----- */
+
+.activity-filter-field input,
+.activity-filter-field select {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.activity-filter-field input:hover,
+.activity-filter-field select:hover {
+    border-color: #9dba8c;
+}
+
+.reset-filter-button,
+.activity-export-button,
+.activity-detail-button,
+.activity-page-button {
+    transition: 0.2s ease;
+}
+
+.reset-filter-button:hover,
+.activity-export-button:hover,
+.activity-detail-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 8px 16px rgba(82, 106, 72, 0.14);
+}
+
+.reset-filter-button:active,
+.activity-export-button:active,
+.activity-detail-button:active {
+    transform: translateY(0);
+
+    box-shadow: none;
+}
+
+.activity-page-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.reset-filter-button:focus-visible,
+.activity-export-button:focus-visible,
+.activity-detail-button:focus-visible,
+.activity-page-button:focus-visible,
+.activity-modal-close:focus-visible,
+.activity-filter-field input:focus-visible,
+.activity-filter-field select:focus-visible {
+    outline: 2px solid #9dba8c;
+    outline-offset: 2px;
+}
+
+
+/* ----- Tabel ----- */
+
+.activity-table tbody tr {
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.activity-table tbody tr:not(:has(.activity-empty)):hover {
+    background: #F6FAF3;
+
+    box-shadow: inset 3px 0 0 #9dba8c;
+}
+
+.activity-user-avatar,
+.activity-category {
+    transition: transform 0.2s ease;
+}
+
+.activity-table tbody tr:hover .activity-user-avatar {
+    transform: scale(1.1);
+}
+
+.activity-table tbody tr:hover .activity-category {
+    transform: scale(1.05);
+}
+
+
+/* ----- Modal ----- */
+
+@keyframes act-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes act-pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.activity-modal.show .activity-modal-backdrop {
+    animation: act-fade 0.2s ease;
+}
+
+.activity-modal.show .activity-modal-content {
+    animation: act-pop 0.25s ease;
+}
+
+.activity-modal-close {
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease;
+}
+
+.activity-modal-close:hover {
+    transform: rotate(90deg);
+
+    color: #526a48;
+}
+
+
+/* ----- Animasi muncul halus ----- */
+
+@keyframes act-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.activity-summary-card {
+    animation: act-rise 0.3s ease backwards;
+}
+
+.activity-summary-card:nth-child(2) { animation-delay: 0.04s; }
+.activity-summary-card:nth-child(3) { animation-delay: 0.08s; }
+.activity-summary-card:nth-child(4) { animation-delay: 0.12s; }
+
+
+/* =========================
+   RESPONSIVE LANJUTAN
+========================= */
+
+@media (max-width: 800px) {
+
+    /* ----- Tabel -> kartu ----- */
+
+    .activity-table-responsive {
+        overflow-x: visible;
+    }
+
+    .activity-table,
+    .activity-table tbody {
+        display: block;
+
+        white-space: normal;
+    }
+
+    .activity-table thead {
+        display: none;
+    }
+
+    .activity-table tbody tr:has(.activity-detail-button) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-areas:
+            "id     id    cat"
+            "act    act   act"
+            "user   user  time"
+            "detail detail detail";
+
+        gap: 10px 12px;
+
+        align-items: center;
+
+        padding: 14px;
+
+        margin-bottom: 10px;
+
+        background: #FFFFFF;
+
+        border: 1px solid #E7E9E4;
+        border-radius: 12px;
+    }
+
+    .activity-table tbody tr:has(.activity-detail-button) > td {
+        min-width: 0;
+
+        padding: 0;
+
+        border: 0;
+
+        font-size: 12px;
+
+        overflow-wrap: anywhere;
+    }
+
+    .activity-table tbody tr:has(.activity-detail-button):hover {
+        border-color: #9dba8c;
+    }
+
+    .activity-table tbody tr:has(.activity-detail-button) > td:nth-child(1) { grid-area: id; }
+    .activity-table tbody tr:has(.activity-detail-button) > td:nth-child(2) { grid-area: time; text-align: right; color: #858a80; font-size: 11px; }
+    .activity-table tbody tr:has(.activity-detail-button) > td:nth-child(3) { grid-area: cat; justify-self: end; }
+    .activity-table tbody tr:has(.activity-detail-button) > td:nth-child(4) { grid-area: act; }
+    .activity-table tbody tr:has(.activity-detail-button) > td:nth-child(5) { grid-area: user; }
+    .activity-table tbody tr:has(.activity-detail-button) > td:nth-child(6) { grid-area: detail; }
+
+    .activity-table tbody tr:has(.activity-detail-button) > td:nth-child(6) .activity-detail-button {
+        width: 100%;
+
+        padding: 9px 10px;
+    }
+
+    .activity-table tbody tr:has(.empty-row),
+    .activity-table tbody tr:has(.activity-empty),
+    .activity-table tbody tr:has(.activity-empty) td {
+        display: block;
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .reset-filter-button {
+        width: 100%;
+    }
+
+    .activity-export-actions {
+        width: 100%;
+    }
+
+    .activity-export-button {
+        flex: 1;
+
+        justify-content: center;
+    }
+
+    .activity-pagination {
+        flex-wrap: wrap;
+    }
+
+}
+
+@media (max-width: 450px) {
+
+    .activity-modal {
+        padding: 12px;
+    }
+
+    .activity-table tbody tr:has(.activity-detail-button) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+            "id     cat"
+            "act    act"
+            "user   user"
+            "time   time"
+            "detail detail";
+    }
+
+    .activity-table tbody tr:has(.activity-detail-button) > td:nth-child(2) {
+        text-align: left;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .activity-summary-card,
+    .activity-summary-icon,
+    .activity-filter-panel,
+    .activity-table-panel,
+    .activity-note,
+    .activity-filter-field input,
+    .activity-filter-field select,
+    .reset-filter-button,
+    .activity-export-button,
+    .activity-detail-button,
+    .activity-page-button,
+    .activity-table tbody tr,
+    .activity-user-avatar,
+    .activity-category,
+    .activity-modal-close {
+        transition: none;
+    }
+
+    .activity-summary-card,
+    .activity-modal.show .activity-modal-backdrop,
+    .activity-modal.show .activity-modal-content {
+        animation: none;
+    }
+
+    .activity-summary-card:hover,
+    .activity-summary-card:hover .activity-summary-icon,
+    .activity-note:hover,
+    .reset-filter-button:hover,
+    .activity-export-button:hover,
+    .activity-detail-button:hover,
+    .activity-page-button:hover:not(:disabled),
+    .activity-table tbody tr:hover .activity-user-avatar,
+    .activity-table tbody tr:hover .activity-category,
+    .activity-modal-close:hover {
+        transform: none;
+    }
+}

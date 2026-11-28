@@ -234,3 +234,124 @@
         gap: 10px;
     }
 }
+
+
+
+/* =========================
+   TOPBAR & SIDEBAR: INTERAKTIF + RESPONSIVE
+========================= */
+
+/* biarkan latar animasi dari admin.css terlihat */
+.owner-layout {
+    background: transparent;
+}
+
+.owner-search {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.owner-search:hover,
+.owner-search:focus-within {
+    border-color: var(--green);
+}
+
+.owner-search:focus-within {
+    box-shadow: 0 0 0 3px rgba(157, 186, 140, 0.15);
+}
+
+.notification-button {
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease,
+        color 0.2s ease;
+}
+
+.notification-button:hover {
+    transform: translateY(-2px);
+}
+
+.notification-button:focus-visible,
+.owner-logout:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+.owner-topbar-avatar {
+    transition: transform 0.2s ease;
+}
+
+.owner-topbar-avatar:hover {
+    transform: scale(1.08);
+}
+
+.owner-logout {
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease;
+}
+
+.owner-logout:hover {
+    transform: translateX(2px);
+}
+
+@media (max-width: 900px) {
+
+    .owner-topbar .topbar-title {
+        min-width: 0;
+    }
+
+    .owner-topbar .topbar-title span {
+        display: block;
+
+        overflow: hidden;
+
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .owner-topbar {
+        gap: 12px;
+    }
+
+    .owner-topbar .topbar-title {
+        display: none;
+    }
+
+    .owner-topbar-actions {
+        flex: 1;
+
+        min-width: 0;
+
+        justify-content: flex-end;
+    }
+
+    .owner-search {
+        flex: 1;
+
+        width: auto;
+        min-width: 0;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .owner-search,
+    .notification-button,
+    .owner-topbar-avatar,
+    .owner-logout {
+        transition: none;
+    }
+
+    .notification-button:hover,
+    .owner-topbar-avatar:hover,
+    .owner-logout:hover {
+        transform: none;
+    }
+}

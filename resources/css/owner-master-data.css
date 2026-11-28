@@ -736,3 +736,680 @@
         grid-template-columns: 105px 1fr;
     }
 }
+
+
+
+/* =========================
+   INTERAKTIF (HOVER / FOCUS / ANIMASI)
+========================= */
+
+/* ----- Header & akses ----- */
+
+.master-access {
+    transition: transform 0.2s ease;
+}
+
+.master-access:hover {
+    transform: scale(1.04);
+}
+
+.access-dot {
+    animation: master-pulse 2s ease-in-out infinite;
+}
+
+@keyframes master-pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.45; }
+}
+
+
+/* ----- Kartu ringkasan ----- */
+
+.summary-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+    transform: translateY(-3px);
+
+    border-color: #9DBA8C;
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.summary-icon {
+    transition: transform 0.2s ease;
+}
+
+.summary-card:hover .summary-icon {
+    transform: scale(1.1);
+}
+
+
+/* ----- Tab ----- */
+
+.master-tab {
+    transition:
+        color 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.master-tab:hover {
+    transform: translateY(-1px);
+}
+
+.master-tab:active {
+    transform: translateY(0);
+}
+
+.master-tab span {
+    transition: transform 0.2s ease;
+}
+
+.master-tab:hover span,
+.master-tab.active span {
+    transform: scale(1.12);
+}
+
+.master-tab:focus-visible,
+.master-search input:focus-visible,
+.master-filter:focus-visible,
+.reset-filter:focus-visible,
+.detail-button:focus-visible,
+.variant-toggle-button:focus-visible,
+.page-button:focus-visible,
+.modal-close:focus-visible,
+.modal-done:focus-visible {
+    outline: 2px solid #9DBA8C;
+    outline-offset: 2px;
+}
+
+
+/* ----- Panel & toolbar ----- */
+
+.master-panel {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.master-panel:hover {
+    border-color: #C8D7C0;
+
+    box-shadow: 0 10px 24px rgba(37, 40, 35, 0.05);
+}
+
+.master-search {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.master-search:hover,
+.master-search:focus-within {
+    border-color: #9DBA8C;
+}
+
+.master-search:focus-within {
+    box-shadow: 0 0 0 3px rgba(157, 186, 140, 0.15);
+}
+
+.master-filter {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.master-filter:hover,
+.master-filter:focus {
+    border-color: #9DBA8C;
+}
+
+.reset-filter,
+.detail-button,
+.variant-toggle-button,
+.page-button,
+.modal-done {
+    transition: 0.2s ease;
+}
+
+.reset-filter:hover,
+.detail-button:hover,
+.modal-done:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 8px 16px rgba(82, 106, 72, 0.14);
+}
+
+.reset-filter:active,
+.detail-button:active,
+.modal-done:active {
+    transform: translateY(0);
+
+    box-shadow: none;
+}
+
+.variant-toggle-button:hover {
+    transform: translateY(-1px);
+}
+
+.page-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+
+/* ----- Tabel ----- */
+
+.master-table tbody tr {
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.master-table tbody tr:not(.variant-sub-row):not(:has(.empty-row)):hover {
+    background: #F6FAF3;
+
+    box-shadow: inset 3px 0 0 #9DBA8C;
+}
+
+.status-pill {
+    transition: transform 0.2s ease;
+}
+
+.master-table tbody tr:hover .status-pill {
+    transform: scale(1.05);
+}
+
+.variant-sub-table tbody tr:hover {
+    background: #F6FAF3;
+}
+
+
+/* ----- Catatan akses ----- */
+
+.master-note {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.master-note:hover {
+    transform: translateY(-2px);
+}
+
+.note-icon {
+    transition: transform 0.2s ease;
+}
+
+.master-note:hover .note-icon {
+    transform: scale(1.1);
+}
+
+
+/* ----- Modal ----- */
+
+@keyframes master-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes master-pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.master-modal.show .master-modal-backdrop {
+    animation: master-fade 0.2s ease;
+}
+
+.master-modal.show .master-modal-card {
+    animation: master-pop 0.25s ease;
+}
+
+.modal-close {
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease;
+}
+
+.modal-close:hover {
+    transform: rotate(90deg);
+
+    color: #526A48;
+}
+
+
+/* ----- Animasi muncul halus ----- */
+
+@keyframes master-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.summary-card,
+.master-panel {
+    animation: master-rise 0.3s ease backwards;
+}
+
+.summary-card:nth-child(2) { animation-delay: 0.04s; }
+.summary-card:nth-child(3) { animation-delay: 0.08s; }
+.summary-card:nth-child(4) { animation-delay: 0.12s; }
+
+.master-panel {
+    animation-delay: 0.1s;
+}
+
+
+/* =========================
+   RESPONSIVE LANJUTAN
+========================= */
+
+@media (max-width: 1100px) {
+
+    .master-tab {
+        padding: 12px 13px;
+    }
+
+}
+
+@media (max-width: 800px) {
+
+    /* ----- Tabel -> kartu (label mengikuti tab aktif) ----- */
+
+    .master-table-wrapper {
+        overflow-x: visible;
+    }
+
+    .master-table,
+    .master-table tbody {
+        display: block;
+
+        white-space: normal;
+    }
+
+    .master-table thead {
+        display: none;
+    }
+
+    .master-table tbody tr:has(.detail-button) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        gap: 8px 12px;
+
+        padding: 14px;
+
+        margin-bottom: 10px;
+
+        background: #FFFFFF;
+
+        border: 1px solid #E7E9E4;
+        border-radius: 12px;
+
+        align-items: start;
+    }
+
+    .master-table tbody tr:has(.detail-button) > td {
+        min-width: 0;
+
+        padding: 0;
+
+        border: 0;
+
+        font-size: 12px;
+
+        overflow-wrap: anywhere;
+    }
+
+    .master-table tbody tr:has(.detail-button):hover {
+        border-color: #9DBA8C;
+    }
+
+    .master-table tbody tr:has(.detail-button) > td::before {
+        display: block;
+
+        margin-bottom: 3px;
+
+        color: #9A9E95;
+
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+    }
+
+    .master-table tbody tr:has(.detail-button) > td .table-primary {
+        font-size: 13px;
+    }
+
+    .master-table tbody tr:has(.detail-button) > td:last-child .detail-button {
+        width: 100%;
+
+        padding: 9px 10px;
+    }
+
+    .master-table tbody tr:has(.empty-row),
+    .master-table tbody tr:has(.empty-row) td {
+        display: block;
+    }
+
+    /* ----- products ----- */
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) {
+        grid-template-areas:
+            "name name status"
+            "sku   cat  var"
+            "price stock stock"
+            "action action action";
+    }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1) { grid-area: sku; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(2) { grid-area: name; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3) { grid-area: var; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4) { grid-area: cat; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(5) { grid-area: price; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(6) { grid-area: stock; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(7) { grid-area: status; justify-self: end; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(8) { grid-area: action; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1)::before { content: "SKU Produk"; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3)::before { content: "Varian"; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4)::before { content: "Kategori"; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(5)::before { content: "Harga Jual"; }
+    .master-content:has(.master-tab.active[data-tab="products"]) .master-table tbody tr:has(.detail-button) > td:nth-child(6)::before { content: "Total Stok"; }
+
+    /* ----- categories ----- */
+    .master-content:has(.master-tab.active[data-tab="categories"]) .master-table tbody tr:has(.detail-button) {
+        grid-template-areas:
+            "name name code"
+            "total total total"
+            "action action action";
+    }
+    .master-content:has(.master-tab.active[data-tab="categories"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1) { grid-area: code; }
+    .master-content:has(.master-tab.active[data-tab="categories"]) .master-table tbody tr:has(.detail-button) > td:nth-child(2) { grid-area: name; }
+    .master-content:has(.master-tab.active[data-tab="categories"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3) { grid-area: total; }
+    .master-content:has(.master-tab.active[data-tab="categories"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4) { grid-area: action; }
+    .master-content:has(.master-tab.active[data-tab="categories"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1)::before { content: "Kode"; }
+    .master-content:has(.master-tab.active[data-tab="categories"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3)::before { content: "Jumlah Produk"; }
+
+    /* ----- materials ----- */
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) {
+        grid-template-areas:
+            "name  name  status"
+            "code  unit  unit"
+            "stock stock min"
+            "action action action";
+    }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1) { grid-area: code; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(2) { grid-area: name; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3) { grid-area: unit; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4) { grid-area: stock; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(5) { grid-area: min; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(6) { grid-area: status; justify-self: end; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(7) { grid-area: action; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1)::before { content: "Kode"; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3)::before { content: "Satuan"; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4)::before { content: "Stok Tersedia"; }
+    .master-content:has(.master-tab.active[data-tab="materials"]) .master-table tbody tr:has(.detail-button) > td:nth-child(5)::before { content: "Stok Minimum"; }
+
+    /* ----- bom ----- */
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) {
+        grid-template-areas:
+            "name name code"
+            "mat  mat  mat"
+            "qty  qty  unit"
+            "action action action";
+    }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1) { grid-area: code; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(2) { grid-area: name; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3) { grid-area: mat; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4) { grid-area: qty; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(5) { grid-area: unit; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(6) { grid-area: action; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1)::before { content: "Kode BOM"; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3)::before { content: "Bahan Baku"; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4)::before { content: "Kebutuhan"; }
+    .master-content:has(.master-tab.active[data-tab="bom"]) .master-table tbody tr:has(.detail-button) > td:nth-child(5)::before { content: "Satuan"; }
+
+    /* ----- suppliers ----- */
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) {
+        grid-template-areas:
+            "name name status"
+            "code contact contact"
+            "addr addr addr"
+            "mat  mat  mat"
+            "action action action";
+    }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1) { grid-area: code; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(2) { grid-area: name; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3) { grid-area: contact; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4) { grid-area: addr; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(5) { grid-area: mat; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(6) { grid-area: status; justify-self: end; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(7) { grid-area: action; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(1)::before { content: "Kode"; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(3)::before { content: "Kontak"; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(4)::before { content: "Alamat"; }
+    .master-content:has(.master-tab.active[data-tab="suppliers"]) .master-table tbody tr:has(.detail-button) > td:nth-child(5)::before { content: "Jenis Bahan"; }
+
+    /* ----- Baris varian (produk yang dibuka) ----- */
+
+    .master-table tbody tr:has(.variant-toggle-button.is-open) {
+        margin-bottom: 0;
+
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+
+        border-bottom-color: transparent;
+    }
+
+    .master-table tbody tr.variant-sub-row {
+        display: block;
+
+        margin-bottom: 10px;
+    }
+
+    .variant-sub-cell {
+        display: block;
+
+        padding: 0 !important;
+
+        border: 0 !important;
+    }
+
+    .variant-sub-box {
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+    }
+
+    .variant-sub-header {
+        flex-wrap: wrap;
+
+        gap: 4px 10px;
+    }
+
+    .variant-sub-table,
+    .variant-sub-table tbody {
+        display: block;
+
+        white-space: normal;
+    }
+
+    .variant-sub-table thead {
+        display: none;
+    }
+
+    .variant-sub-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-areas:
+            "sku   sku    status"
+            "vname vname  vname"
+            "stock min    target";
+
+        gap: 6px 10px;
+
+        padding: 10px 14px;
+
+        border-bottom: 1px solid #EFF0ED;
+    }
+
+    .variant-sub-table tbody tr:has(.empty-row) {
+        display: block;
+    }
+
+    .variant-sub-table tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .variant-sub-table tbody td {
+        min-width: 0;
+
+        padding: 0;
+
+        border: 0;
+    }
+
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(1) { grid-area: sku; }
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(2) { grid-area: vname; }
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(3) { grid-area: stock; }
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(4) { grid-area: min; }
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(5) { grid-area: target; }
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(6) { grid-area: status; justify-self: end; }
+
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(3)::before,
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(4)::before,
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(5)::before {
+        display: block;
+
+        margin-bottom: 2px;
+
+        color: #9A9E95;
+
+        font-size: 9px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(3)::before { content: "Stok"; }
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(4)::before { content: "Minimum"; }
+    .variant-sub-table tbody tr:not(:has(.empty-row)) > td:nth-child(5)::before { content: "Target"; }
+
+}
+
+@media (max-width: 700px) {
+
+    .master-tabs {
+        padding-left: 12px;
+        padding-right: 12px;
+
+        scroll-snap-type: x proximity;
+    }
+
+    .master-tab {
+        scroll-snap-align: start;
+    }
+
+    .reset-filter {
+        flex: 1;
+    }
+
+    .master-pagination {
+        flex-wrap: wrap;
+    }
+
+    .master-note {
+        padding: 14px;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .master-filter,
+    .reset-filter {
+        flex: 1 1 100%;
+    }
+
+    .master-modal {
+        padding: 12px;
+    }
+
+    .master-modal-card {
+        padding: 18px;
+    }
+
+    .detail-row {
+        grid-template-columns: 1fr;
+
+        gap: 2px;
+    }
+
+    .modal-done {
+        width: 100%;
+    }
+
+    .master-table tbody tr:has(.detail-button) {
+        gap: 8px 10px;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .master-summary {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .master-access,
+    .summary-card,
+    .summary-icon,
+    .master-tab,
+    .master-tab span,
+    .master-panel,
+    .master-search,
+    .master-filter,
+    .reset-filter,
+    .detail-button,
+    .variant-toggle-button,
+    .page-button,
+    .modal-done,
+    .master-table tbody tr,
+    .status-pill,
+    .master-note,
+    .note-icon,
+    .modal-close {
+        transition: none;
+    }
+
+    .access-dot,
+    .summary-card,
+    .master-panel,
+    .master-modal.show .master-modal-backdrop,
+    .master-modal.show .master-modal-card {
+        animation: none;
+    }
+
+    .master-access:hover,
+    .summary-card:hover,
+    .summary-card:hover .summary-icon,
+    .master-tab:hover,
+    .master-tab:hover span,
+    .reset-filter:hover,
+    .detail-button:hover,
+    .modal-done:hover,
+    .variant-toggle-button:hover,
+    .page-button:hover:not(:disabled),
+    .master-table tbody tr:hover .status-pill,
+    .master-note:hover,
+    .master-note:hover .note-icon,
+    .modal-close:hover {
+        transform: none;
+    }
+}

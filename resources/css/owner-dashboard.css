@@ -899,3 +899,364 @@
     text-decoration: underline;
     margin-top: 10px;
 }
+
+
+
+/* =========================
+   INTERAKTIF (HOVER / FOCUS / ANIMASI)
+========================= */
+
+/* ----- Filter tanggal ----- */
+
+.owner-date-filter {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.owner-date-filter:hover,
+.owner-date-filter:focus-within {
+    border-color: var(--green);
+
+    box-shadow: 0 0 0 3px rgba(157, 186, 140, 0.15);
+}
+
+.odf-trigger:focus-visible,
+.odf-apply:focus-visible,
+.odf-reset:focus-visible,
+.owner-view-all:focus-visible,
+.owner-chart-filter button:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+.odf-input {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.odf-input:hover {
+    border-color: var(--green);
+}
+
+.odf-input:focus {
+    outline: none;
+
+    border-color: var(--green);
+
+    box-shadow: 0 0 0 3px rgba(157, 186, 140, 0.15);
+}
+
+.odf-apply {
+    transition: 0.2s ease;
+}
+
+.odf-apply:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 8px 16px rgba(62, 107, 47, 0.20);
+}
+
+.odf-apply:active {
+    transform: translateY(0);
+
+    box-shadow: none;
+}
+
+.odf-reset {
+    transition: color 0.2s ease;
+}
+
+.odf-reset:hover {
+    color: var(--green-dark);
+}
+
+
+/* ----- Kartu ringkasan ----- */
+
+.owner-summary-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.owner-summary-card:hover {
+    transform: translateY(-3px);
+
+    border-color: var(--green);
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.owner-summary-icon {
+    transition: transform 0.2s ease;
+}
+
+.owner-summary-card:hover .owner-summary-icon {
+    transform: scale(1.08);
+}
+
+
+/* ----- Kartu panel ----- */
+
+.owner-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.owner-card:hover {
+    transform: translateY(-3px);
+
+    border-color: var(--green);
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.owner-view-all {
+    transition:
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.owner-view-all:hover {
+    opacity: 1;
+
+    color: #465C3E;
+
+    transform: translateX(2px);
+}
+
+
+/* ----- Filter grafik ----- */
+
+.owner-chart-filter button {
+    cursor: pointer;
+
+    transition: 0.2s ease;
+}
+
+.owner-chart-filter button:hover {
+    background: var(--green-light);
+
+    color: var(--green-dark);
+
+    transform: translateY(-1px);
+}
+
+.owner-chart-filter button:active {
+    transform: translateY(0);
+}
+
+
+/* ----- Produk terlaris ----- */
+
+.owner-product-list {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.owner-product-item {
+    padding-left: 17px;
+    padding-right: 17px;
+
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.owner-product-item:hover {
+    background: #F6FAF3;
+
+    box-shadow: inset 3px 0 0 var(--green);
+}
+
+.owner-product-image {
+    transition: transform 0.2s ease;
+}
+
+.owner-product-item:hover .owner-product-image {
+    transform: scale(1.08);
+}
+
+.owner-product-progress span {
+    transition: filter 0.2s ease;
+}
+
+.owner-product-item:hover .owner-product-progress span {
+    filter: brightness(0.92);
+}
+
+
+/* ----- Produksi & inventory ----- */
+
+.owner-production-status-item,
+.owner-inventory-icon,
+.owner-inventory-growth,
+.owner-production-alert,
+.owner-inventory-alert {
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.owner-production-status-item:hover {
+    transform: translateX(3px);
+}
+
+.owner-inventory-item:hover .owner-inventory-icon {
+    transform: scale(1.08);
+}
+
+.owner-inventory-item:hover .owner-inventory-growth {
+    transform: scale(1.05);
+}
+
+.owner-production-alert:hover,
+.owner-inventory-alert:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 6px 14px rgba(37, 40, 35, 0.07);
+}
+
+
+/* ----- Animasi muncul halus ----- */
+
+@keyframes owner-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.owner-summary-card,
+.owner-card {
+    animation: owner-rise 0.3s ease backwards;
+}
+
+.owner-summary-card:nth-child(2) { animation-delay: 0.04s; }
+.owner-summary-card:nth-child(3) { animation-delay: 0.08s; }
+.owner-summary-card:nth-child(4) { animation-delay: 0.12s; }
+
+.owner-dashboard-grid > .owner-card:nth-child(2) {
+    animation-delay: 0.06s;
+}
+
+
+/* =========================
+   RESPONSIVE LANJUTAN
+========================= */
+
+@media (max-width: 1200px) {
+
+    .owner-dashboard-grid {
+        gap: 12px;
+    }
+
+}
+
+@media (max-width: 768px) {
+
+    .owner-date-filter {
+        width: 100%;
+    }
+
+    .odf-trigger {
+        width: 100%;
+    }
+
+    .odf-popover {
+        left: 0;
+        right: 0;
+
+        width: auto;
+        max-width: 340px;
+    }
+
+    .owner-card-header {
+        flex-wrap: wrap;
+    }
+
+    .owner-chart-legend {
+        flex-wrap: wrap;
+
+        gap: 8px 16px;
+    }
+
+    .owner-chart-filter {
+        flex-wrap: wrap;
+    }
+
+    .owner-product-item {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .owner-chart-filter {
+        justify-content: flex-start;
+    }
+
+    .owner-card-header {
+        padding: 14px;
+    }
+
+    .owner-chart-content,
+    .owner-production-content,
+    .owner-inventory-content {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .owner-product-sales {
+        max-width: 84px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .owner-date-filter,
+    .odf-input,
+    .odf-apply,
+    .odf-reset,
+    .owner-summary-card,
+    .owner-summary-icon,
+    .owner-card,
+    .owner-view-all,
+    .owner-chart-filter button,
+    .owner-product-item,
+    .owner-product-image,
+    .owner-product-progress span,
+    .owner-production-status-item,
+    .owner-inventory-icon,
+    .owner-inventory-growth,
+    .owner-production-alert,
+    .owner-inventory-alert {
+        transition: none;
+    }
+
+    .owner-summary-card,
+    .owner-card {
+        animation: none;
+    }
+
+    .odf-apply:hover,
+    .owner-summary-card:hover,
+    .owner-summary-card:hover .owner-summary-icon,
+    .owner-card:hover,
+    .owner-view-all:hover,
+    .owner-chart-filter button:hover,
+    .owner-product-item:hover .owner-product-image,
+    .owner-production-status-item:hover,
+    .owner-inventory-item:hover .owner-inventory-icon,
+    .owner-inventory-item:hover .owner-inventory-growth,
+    .owner-production-alert:hover,
+    .owner-inventory-alert:hover {
+        transform: none;
+    }
+}

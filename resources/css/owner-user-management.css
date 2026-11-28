@@ -809,4 +809,531 @@
     .user-modal-content {
         padding: 18px;
     }
+
+}
+
+
+
+/* =========================
+   INTERAKTIF (HOVER / FOCUS / ANIMASI)
+========================= */
+
+/* ----- Kartu ringkasan ----- */
+
+.user-stat-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.user-stat-card:hover {
+    transform: translateY(-3px);
+
+    border-color: #9DBA8C;
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.stat-icon,
+.role-symbol {
+    transition: transform 0.2s ease;
+}
+
+.user-stat-card:hover .stat-icon,
+.role-access-card:hover .role-symbol {
+    transform: scale(1.1);
+}
+
+
+/* ----- Info akses & panel ----- */
+
+.access-info {
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.access-info:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 6px 14px rgba(37, 40, 35, 0.06);
+}
+
+.access-info-icon {
+    transition: transform 0.2s ease;
+}
+
+.access-info:hover .access-info-icon {
+    transform: scale(1.1);
+}
+
+.user-table-card {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.user-table-card:hover {
+    border-color: #C8D7C0;
+
+    box-shadow: 0 10px 24px rgba(37, 40, 35, 0.05);
+}
+
+.role-access-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.role-access-card:hover {
+    transform: translateY(-3px);
+
+    border-color: #9DBA8C;
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.role-access-card li {
+    transition: transform 0.2s ease;
+}
+
+.role-access-card li:hover {
+    transform: translateX(3px);
+}
+
+
+/* ----- Tombol ----- */
+
+.export-button,
+.add-user-button,
+.reset-filter,
+.detail-button,
+.edit-button,
+.delete-button,
+.page-button,
+.cancel-button,
+.save-button {
+    transition: 0.2s ease;
+}
+
+.export-button:hover,
+.add-user-button:hover,
+.reset-filter:hover,
+.detail-button:hover,
+.edit-button:hover,
+.delete-button:hover,
+.cancel-button:hover,
+.save-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 8px 16px rgba(82, 106, 72, 0.14);
+}
+
+.delete-button:hover {
+    box-shadow: 0 8px 16px rgba(183, 92, 96, 0.18);
+}
+
+.export-button:active,
+.add-user-button:active,
+.reset-filter:active,
+.detail-button:active,
+.edit-button:active,
+.delete-button:active,
+.cancel-button:active,
+.save-button:active {
+    transform: translateY(0);
+
+    box-shadow: none;
+}
+
+.add-user-button span {
+    display: inline-block;
+
+    transition: transform 0.2s ease;
+}
+
+.add-user-button:hover span {
+    transform: rotate(90deg);
+}
+
+.page-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.export-button:focus-visible,
+.add-user-button:focus-visible,
+.reset-filter:focus-visible,
+.detail-button:focus-visible,
+.edit-button:focus-visible,
+.delete-button:focus-visible,
+.page-button:focus-visible,
+.cancel-button:focus-visible,
+.save-button:focus-visible,
+.modal-close:focus-visible,
+.user-filters select:focus-visible,
+.user-search input:focus-visible {
+    outline: 2px solid #9DBA8C;
+    outline-offset: 2px;
+}
+
+
+/* ----- Filter ----- */
+
+.user-search,
+.user-filters select {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.user-search:hover,
+.user-search:focus-within,
+.user-filters select:hover,
+.user-filters select:focus {
+    border-color: #9DBA8C;
+}
+
+.user-search:focus-within {
+    box-shadow: 0 0 0 3px rgba(157, 186, 140, 0.15);
+}
+
+
+/* ----- Tabel ----- */
+
+.user-table tbody tr {
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.user-table tbody tr:not(:has(.empty-row)):hover {
+    background: #F6FAF3;
+
+    box-shadow: inset 3px 0 0 #9DBA8C;
+}
+
+.user-avatar,
+.role-badge,
+.status-badge {
+    transition: transform 0.2s ease;
+}
+
+.user-table tbody tr:hover .user-avatar {
+    transform: scale(1.1);
+}
+
+.user-table tbody tr:hover .role-badge,
+.user-table tbody tr:hover .status-badge {
+    transform: scale(1.05);
+}
+
+
+/* ----- Modal ----- */
+
+@keyframes um-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes um-pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.user-modal.show .user-modal-backdrop {
+    animation: um-fade 0.2s ease;
+}
+
+.user-modal.show .user-modal-content {
+    animation: um-pop 0.25s ease;
+}
+
+.modal-close {
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease;
+}
+
+.modal-close:hover {
+    transform: rotate(90deg);
+
+    color: #526A48;
+}
+
+.form-group input,
+.form-group select {
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.form-group input:hover,
+.form-group select:hover {
+    border-color: #9DBA8C;
+}
+
+
+/* ----- Animasi muncul halus ----- */
+
+@keyframes um-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.user-stat-card,
+.role-access-card {
+    animation: um-rise 0.3s ease backwards;
+}
+
+.user-stat-card:nth-child(2),
+.role-access-card:nth-child(2) { animation-delay: 0.04s; }
+
+.user-stat-card:nth-child(3),
+.role-access-card:nth-child(3) { animation-delay: 0.08s; }
+
+.user-stat-card:nth-child(4) { animation-delay: 0.12s; }
+
+
+/* =========================
+   RESPONSIVE LANJUTAN
+========================= */
+
+@media (max-width: 1100px) {
+
+    .role-access-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 900px) {
+
+    .role-access-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (max-width: 800px) {
+
+    /* ----- Tabel -> kartu ----- */
+
+    .table-responsive {
+        overflow-x: visible;
+    }
+
+    .user-table,
+    .user-table tbody {
+        display: block;
+
+        white-space: normal;
+    }
+
+    .user-table thead {
+        display: none;
+    }
+
+    .user-table tbody tr:has(.table-action-buttons) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "user   user   status"
+            "role   joined joined"
+            "action action action";
+
+        gap: 10px 12px;
+
+        align-items: center;
+
+        padding: 14px;
+
+        margin-bottom: 10px;
+
+        background: #FFFFFF;
+
+        border: 1px solid #E7E9E4;
+        border-radius: 12px;
+    }
+
+    .user-table tbody tr:has(.table-action-buttons) > td {
+        min-width: 0;
+
+        padding: 0;
+
+        border: 0;
+
+        overflow-wrap: anywhere;
+    }
+
+    .user-table tbody tr:has(.table-action-buttons):hover {
+        border-color: #9DBA8C;
+    }
+
+    .user-table tbody tr:has(.table-action-buttons) > td:nth-child(1) { grid-area: user; }
+    .user-table tbody tr:has(.table-action-buttons) > td:nth-child(2) { grid-area: role; }
+    .user-table tbody tr:has(.table-action-buttons) > td:nth-child(3) { grid-area: joined; }
+    .user-table tbody tr:has(.table-action-buttons) > td:nth-child(4) { grid-area: status; justify-self: end; }
+    .user-table tbody tr:has(.table-action-buttons) > td:nth-child(5) { grid-area: action; }
+
+    .user-table tbody tr:has(.table-action-buttons) > td:nth-child(3) {
+        text-align: right;
+
+        color: #858A81;
+
+        font-size: 11px;
+    }
+
+    .user-table tbody tr:has(.table-action-buttons) > td:nth-child(3)::before {
+        content: "Bergabung ";
+
+        color: #A0A49C;
+    }
+
+    .user-table tbody tr:has(.table-action-buttons) .table-action-buttons {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+
+        gap: 8px;
+    }
+
+    .user-table tbody tr:has(.table-action-buttons) .table-action-buttons > * {
+        width: 100%;
+
+        padding-top: 9px;
+        padding-bottom: 9px;
+    }
+
+    .user-table tbody tr:has(.empty-row),
+    .user-table tbody tr:has(.empty-row) td {
+        display: block;
+    }
+
+    .user-table tbody tr:has(.table-action-buttons) .role-badge,
+    .user-table tbody tr:has(.table-action-buttons) .status-badge {
+        white-space: nowrap;
+    }
+
+    .user-profile-info {
+        min-width: 0;
+    }
+
+    .user-profile-info small {
+        overflow-wrap: anywhere;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .reset-filter {
+        flex: 1;
+    }
+
+    .user-pagination {
+        flex-wrap: wrap;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .user-filters select,
+    .reset-filter {
+        flex: 1 1 100%;
+    }
+
+    .user-modal {
+        padding: 12px;
+    }
+
+    .modal-form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .modal-form-actions .cancel-button,
+    .modal-form-actions .save-button {
+        width: 100%;
+    }
+
+    .modal-detail-row {
+        flex-direction: column;
+        align-items: flex-start;
+
+        gap: 2px;
+    }
+
+    .modal-detail-row strong {
+        text-align: left;
+    }
+
+    .access-info {
+        padding: 14px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .user-stat-card,
+    .stat-icon,
+    .role-symbol,
+    .access-info,
+    .access-info-icon,
+    .user-table-card,
+    .role-access-card,
+    .role-access-card li,
+    .export-button,
+    .add-user-button,
+    .add-user-button span,
+    .reset-filter,
+    .detail-button,
+    .edit-button,
+    .delete-button,
+    .page-button,
+    .cancel-button,
+    .save-button,
+    .user-search,
+    .user-filters select,
+    .user-table tbody tr,
+    .user-avatar,
+    .role-badge,
+    .status-badge,
+    .modal-close,
+    .form-group input,
+    .form-group select {
+        transition: none;
+    }
+
+    .user-stat-card,
+    .role-access-card,
+    .user-modal.show .user-modal-backdrop,
+    .user-modal.show .user-modal-content {
+        animation: none;
+    }
+
+    .user-stat-card:hover,
+    .user-stat-card:hover .stat-icon,
+    .role-access-card:hover .role-symbol,
+    .access-info:hover,
+    .access-info:hover .access-info-icon,
+    .role-access-card:hover,
+    .role-access-card li:hover,
+    .export-button:hover,
+    .add-user-button:hover,
+    .add-user-button:hover span,
+    .reset-filter:hover,
+    .detail-button:hover,
+    .edit-button:hover,
+    .delete-button:hover,
+    .page-button:hover:not(:disabled),
+    .cancel-button:hover,
+    .save-button:hover,
+    .user-table tbody tr:hover .user-avatar,
+    .user-table tbody tr:hover .role-badge,
+    .user-table tbody tr:hover .status-badge,
+    .modal-close:hover {
+        transform: none;
+    }
 }

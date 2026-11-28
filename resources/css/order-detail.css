@@ -792,3 +792,465 @@
     }
 
 }
+
+
+
+/* =========================
+   INTERAKTIF (HOVER / FOCUS / ANIMASI)
+========================= */
+
+/* ----- Kartu informasi ----- */
+
+.detail-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.detail-info-grid .detail-card:hover {
+    transform: translateY(-3px);
+
+    border-color: var(--green);
+
+    box-shadow: 0 10px 22px rgba(85, 107, 74, 0.10);
+}
+
+.order-items-card:hover,
+.order-status-card:hover {
+    border-color: #C8D7C0;
+
+    box-shadow: 0 10px 24px rgba(37, 40, 35, 0.05);
+}
+
+.detail-card-icon {
+    transition: transform 0.2s ease;
+}
+
+.detail-card:hover .detail-card-icon {
+    transform: scale(1.1);
+}
+
+
+/* ----- Baris informasi ----- */
+
+.detail-info-item {
+    margin-left: -10px;
+    margin-right: -10px;
+
+    padding-left: 10px;
+    padding-right: 10px;
+
+    border-radius: 8px;
+
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.detail-info-item:hover {
+    background: #F6FAF3;
+
+    box-shadow: inset 3px 0 0 var(--green);
+}
+
+.platform-badge,
+.detail-title-row .order-status {
+    transition: transform 0.2s ease;
+}
+
+.detail-info-item:hover .platform-badge,
+.detail-title-row:hover .order-status {
+    transform: scale(1.05);
+}
+
+.customer-note {
+    transition: background 0.2s ease;
+}
+
+.customer-note:hover {
+    background: #F1F5EE;
+}
+
+
+/* ----- Tabel item ----- */
+
+.detail-items-table tbody tr {
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.detail-items-table tbody tr:hover {
+    background: #F6FAF3;
+
+    box-shadow: inset 3px 0 0 var(--green);
+}
+
+.detail-product-image,
+.detail-variant-name,
+.detail-variant-sku,
+.detail-quantity {
+    transition: transform 0.2s ease;
+}
+
+.detail-items-table tbody tr:hover .detail-product-image {
+    transform: scale(1.08);
+}
+
+.detail-items-table tbody tr:hover .detail-variant-name,
+.detail-items-table tbody tr:hover .detail-variant-sku,
+.detail-items-table tbody tr:hover .detail-quantity {
+    transform: scale(1.05);
+}
+
+.detail-order-total {
+    transition: transform 0.2s ease;
+}
+
+.detail-order-total:hover {
+    transform: translateY(-2px);
+}
+
+
+/* ----- Progress status ----- */
+
+.status-step:hover .status-step-marker {
+    transform: scale(1.1);
+}
+
+/* langkah yang sedang berjalan berdenyut halus */
+.status-step.active:not(:has(~ .status-step.active)) .status-step-marker {
+    animation: od-pulse 2s ease-in-out infinite;
+}
+
+@keyframes od-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(157, 186, 140, 0.55); }
+    50%      { box-shadow: 0 0 0 7px rgba(157, 186, 140, 0); }
+}
+
+.status-line {
+    transition: background 0.3s ease;
+}
+
+.status-information {
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.status-information:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 6px 14px rgba(37, 40, 35, 0.06);
+}
+
+.status-information-icon {
+    transition: transform 0.2s ease;
+}
+
+.status-information:hover .status-information-icon {
+    transform: scale(1.1);
+}
+
+
+/* ----- Animasi muncul halus ----- */
+
+@keyframes od-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.detail-card {
+    animation: od-rise 0.3s ease backwards;
+}
+
+.detail-info-grid .detail-card:nth-child(2) { animation-delay: 0.04s; }
+.order-items-card                           { animation-delay: 0.08s; }
+.order-status-card                          { animation-delay: 0.12s; }
+
+
+/* =========================
+   RESPONSIVE LANJUTAN
+========================= */
+
+@media (max-width: 800px) {
+
+    .detail-page-header {
+        margin-bottom: 20px;
+    }
+
+    .detail-title-row h1 {
+        overflow-wrap: anywhere;
+    }
+
+    /* ----- Tabel item -> kartu ----- */
+
+    .detail-items-table-wrapper {
+        overflow-x: visible;
+
+        border: 0;
+        border-radius: 0;
+    }
+
+    .detail-items-table,
+    .detail-items-table tbody {
+        display: block;
+
+        min-width: 0;
+    }
+
+    .detail-items-table thead {
+        display: none;
+    }
+
+    .detail-items-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-areas:
+            "prod  prod  prod"
+            "var   sku   qty"
+            "price price sub";
+
+        gap: 10px 12px;
+
+        align-items: center;
+
+        padding: 14px;
+
+        margin-bottom: 10px;
+
+        background: #FFFFFF;
+
+        border: 1px solid var(--border);
+        border-radius: 12px;
+    }
+
+    .detail-items-table tbody tr:hover {
+        border-color: var(--green);
+    }
+
+    .detail-items-table tbody td {
+        min-width: 0;
+
+        padding: 0;
+
+        border: 0;
+
+        white-space: normal;
+    }
+
+    .detail-items-table tbody td:nth-child(1) { grid-area: prod; }
+    .detail-items-table tbody td:nth-child(2) { grid-area: var; }
+    .detail-items-table tbody td:nth-child(3) { grid-area: sku; }
+    .detail-items-table tbody td:nth-child(4) { grid-area: price; }
+    .detail-items-table tbody td:nth-child(5) { grid-area: qty; }
+    .detail-items-table tbody td:nth-child(6) { grid-area: sub; text-align: right; }
+
+    .detail-items-table tbody td:nth-child(n+2)::before {
+        display: block;
+
+        margin-bottom: 4px;
+
+        color: #9A9E95;
+
+        font-size: 8px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+    }
+
+    .detail-items-table tbody td:nth-child(2)::before { content: "Varian"; }
+    .detail-items-table tbody td:nth-child(3)::before { content: "SKU Variant"; }
+    .detail-items-table tbody td:nth-child(4)::before { content: "Harga Satuan"; }
+    .detail-items-table tbody td:nth-child(5)::before { content: "Qty"; }
+    .detail-items-table tbody td:nth-child(6)::before { content: "Subtotal"; }
+
+    .detail-items-table td:last-child strong {
+        color: var(--green-dark);
+
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .detail-product {
+        min-width: 0;
+    }
+
+    .detail-product strong,
+    .detail-product span {
+        white-space: normal;
+
+        overflow-wrap: anywhere;
+    }
+
+    .detail-variant-name,
+    .detail-variant-sku {
+        max-width: 100%;
+
+        white-space: normal;
+
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+
+    /* ----- Status: tidak perlu scroll ----- */
+
+    .order-status-card {
+        overflow-x: visible;
+    }
+
+    .status-progress {
+        min-width: 0;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    /* ----- Progress status -> vertikal ----- */
+
+    .status-progress {
+        flex-direction: column;
+        align-items: stretch;
+
+        padding: 4px 0;
+    }
+
+    .status-step {
+        min-width: 0;
+
+        flex-direction: row;
+        align-items: center;
+
+        gap: 12px;
+
+        text-align: left;
+    }
+
+    .status-step-marker {
+        margin-bottom: 0;
+
+        flex-shrink: 0;
+    }
+
+    .status-step-info strong,
+    .status-step-info span {
+        white-space: normal;
+    }
+
+    .status-step-info strong {
+        font-size: 10px;
+    }
+
+    .status-step-info span {
+        font-size: 9px;
+    }
+
+    .status-line {
+        width: 1.5px;
+        height: 20px;
+
+        flex: none;
+
+        margin: 4px 0 4px 15px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .detail-info-item {
+        gap: 12px;
+    }
+
+    .detail-info-item > strong {
+        min-width: 0;
+
+        overflow-wrap: anywhere;
+    }
+
+    .detail-order-total strong {
+        font-size: 14px;
+    }
+
+    .status-information {
+        padding: 12px;
+    }
+
+}
+
+@media (max-width: 520px) {
+
+    .detail-items-table tbody tr {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+            "prod  prod"
+            "var   sku"
+            "price qty"
+            "sub   sub";
+    }
+
+    .detail-items-table tbody td:nth-child(6) {
+        padding-top: 10px;
+
+        text-align: left;
+
+        border-top: 1px solid #EFF0ED;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .detail-card {
+        padding: 14px;
+    }
+
+    .detail-card-icon {
+        width: 32px;
+        height: 32px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .detail-card,
+    .detail-card-icon,
+    .detail-info-item,
+    .platform-badge,
+    .detail-title-row .order-status,
+    .customer-note,
+    .detail-items-table tbody tr,
+    .detail-product-image,
+    .detail-variant-name,
+    .detail-variant-sku,
+    .detail-quantity,
+    .detail-order-total,
+    .status-line,
+    .status-information,
+    .status-information-icon {
+        transition: none;
+    }
+
+    .detail-card,
+    .status-step.active .status-step-marker {
+        animation: none;
+    }
+
+    .detail-info-grid .detail-card:hover,
+    .detail-card:hover .detail-card-icon,
+    .detail-info-item:hover .platform-badge,
+    .detail-title-row:hover .order-status,
+    .detail-items-table tbody tr:hover .detail-product-image,
+    .detail-items-table tbody tr:hover .detail-variant-name,
+    .detail-items-table tbody tr:hover .detail-variant-sku,
+    .detail-items-table tbody tr:hover .detail-quantity,
+    .detail-order-total:hover,
+    .status-step:hover .status-step-marker,
+    .status-information:hover,
+    .status-information:hover .status-information-icon {
+        transform: none;
+    }
+}
