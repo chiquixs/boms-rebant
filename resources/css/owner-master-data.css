@@ -1413,3 +1413,126 @@
         transform: none;
     }
 }
+
+
+
+/* =========================
+   KOLOM PENCARIAN: TOMBOL × + RESET FILTER
+========================= */
+
+.master-search-clear {
+    width: 22px;
+    height: 22px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    padding: 0;
+
+    border: 0;
+    border-radius: 50%;
+
+    background: transparent;
+
+    color: #9A9E95;
+
+    cursor: pointer;
+
+    transition: 0.2s ease;
+}
+
+.master-search-clear[hidden] {
+    display: none;
+}
+
+.master-search-clear svg {
+    transition: transform 0.2s ease;
+}
+
+.master-search-clear:hover {
+    background: var(--green-light);
+
+    color: var(--green-dark);
+}
+
+.master-search-clear:hover svg {
+    transform: rotate(90deg);
+}
+
+.master-search-clear:active {
+    transform: scale(0.92);
+}
+
+.master-search-clear:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 1px;
+}
+
+/* Reset Filter: pil hijau, hanya tampil saat memfilter */
+
+.reset-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    border: 1px solid #DCE7D7;
+    border-radius: 20px;
+
+    background: var(--green-light);
+
+    color: var(--green-dark);
+
+    font-weight: 600;
+}
+
+.reset-filter[hidden] {
+    display: none;
+}
+
+.reset-filter svg {
+    flex-shrink: 0;
+
+    transition: transform 0.2s ease;
+}
+
+.reset-filter:hover {
+    border-color: var(--green);
+
+    background: #E3EFE0;
+
+    color: var(--green-dark);
+}
+
+.reset-filter:hover svg {
+    transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .master-search-clear,
+    .master-search-clear svg,
+    .reset-filter svg {
+        transition: none;
+    }
+
+    .master-search-clear:hover svg,
+    .reset-filter:hover svg,
+    .master-search-clear:active {
+        transform: none;
+    }
+}
+
+
+
+/* =========================
+   KOLOM PENCARIAN: HANYA 1 KOTAK
+========================= */
+
+.master-search input:focus-visible {
+    outline: none;
+}

@@ -751,6 +751,38 @@ document.getElementById('resetUserFilter').addEventListener('click', () => {
     applyFilters(true);
 });
 
+/* =========================================
+   TOMBOL × PENCARIAN + RESET FILTER
+========================================= */
+
+const searchClear = document.getElementById('userSearchClear');
+const resetButton = document.getElementById('resetUserFilter');
+
+function syncFilterTools() {
+    const isFiltering = searchInput.value.trim() !== ''
+        || roleFilter.value !== 'all'
+        || statusFilter.value !== 'all';
+
+    searchClear.hidden = searchInput.value === '';
+    resetButton.hidden = !isFiltering;
+}
+
+searchInput.addEventListener('input', syncFilterTools);
+roleFilter.addEventListener('change', syncFilterTools);
+statusFilter.addEventListener('change', syncFilterTools);
+resetButton.addEventListener('click', syncFilterTools);
+
+searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+
+    applyFilters(true);
+    syncFilterTools();
+
+    searchInput.focus();
+});
+
+syncFilterTools();
+
 tableBody.addEventListener('click', event => {
     const button = event.target.closest('[data-action]');
     if (!button) return;

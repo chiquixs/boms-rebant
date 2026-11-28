@@ -101,6 +101,17 @@
                 <span>⌕</span>
                 <input type="text" id="userSearch"
                     placeholder="Cari nama, email, atau ID pengguna...">
+                <button
+                    type="button"
+                    id="userSearchClear"
+                    class="user-search-clear"
+                    aria-label="Hapus pencarian"
+                    hidden
+                >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
             </div>
 
             <select id="roleFilter">
@@ -116,8 +127,11 @@
                 <option value="Nonaktif">Nonaktif</option>
             </select>
 
-            <button type="button" id="resetUserFilter" class="reset-filter">
-                Reset
+            <button type="button" id="resetUserFilter" class="reset-filter" hidden>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+                Reset Filter
             </button>
         </div>
 
