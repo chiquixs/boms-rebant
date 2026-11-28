@@ -61,6 +61,18 @@
             {{-- svg search tetap --}}
             <input type="text" name="search" value="{{ request('search') }}"
                 placeholder="Cari berdasarkan Nama Produk atau SKU...">
+
+            <button
+                type="button"
+                id="productSearchClear"
+                class="product-search-clear"
+                aria-label="Hapus pencarian"
+                {{ request()->filled('search') ? '' : 'hidden' }}
+            >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
         </div>
 
         <select name="category" class="product-filter-select" onchange="this.form.submit()">
@@ -77,6 +89,15 @@
             <option value="mts" @selected(request('type') === 'mts')>MTS — Make to Stock</option>
             <option value="mto" @selected(request('type') === 'mto')>MTO — Make to Order</option>
         </select>
+
+        @if (request()->filled('search') || request()->filled('category') || request()->filled('type'))
+            <a href="{{ route('admin.products.index') }}" class="product-reset-filter">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+                Reset Filter
+            </a>
+        @endif
 
     </form>
 
@@ -1020,6 +1041,41 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const filterForm = document.querySelector('.product-filter-card');
+        const searchClear = document.getElementById('productSearchClear');
+
+        if (!filterForm || !searchClear) return;
+
+        const searchInput = filterForm.querySelector('.product-search input');
+
+        if (!searchInput) return;
+
+        const appliedSearch =
+            new URLSearchParams(window.location.search).get('search');
+
+        searchInput.addEventListener('input', function () {
+            searchClear.hidden = searchInput.value === '';
+        });
+
+        searchClear.addEventListener('click', function () {
+            searchInput.value = '';
+            searchClear.hidden = true;
+
+            // pencarian sudah diterapkan server -> muat ulang daftar penuh
+            if (appliedSearch) {
+                filterForm.requestSubmit();
+                return;
+            }
+
+            searchInput.focus();
+        });
+
+    });
 </script>
 
 @endpush

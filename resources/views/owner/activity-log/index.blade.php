@@ -62,7 +62,10 @@
                 <h3>Riwayat Aktivitas</h3>
                 <p>Temukan aktivitas berdasarkan periode dan kategori.</p>
             </div>
-            <button type="button" id="resetFilter" class="reset-filter-button">
+            <button type="button" id="resetFilter" class="reset-filter-button" hidden>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
                 Reset Filter
             </button>
         </div>
@@ -70,11 +73,24 @@
         <div class="activity-filter-grid">
             <div class="activity-filter-field">
                 <label for="activitySearch">Cari aktivitas</label>
-                <input
-                    type="search"
-                    id="activitySearch"
-                    placeholder="Cari ID, aktivitas, pengguna..."
-                >
+                <div class="activity-search-box">
+                    <input
+                        type="search"
+                        id="activitySearch"
+                        placeholder="Cari ID, aktivitas, pengguna..."
+                    >
+                    <button
+                        type="button"
+                        id="activitySearchClear"
+                        class="activity-search-clear"
+                        aria-label="Hapus pencarian"
+                        hidden
+                    >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <div class="activity-filter-field">

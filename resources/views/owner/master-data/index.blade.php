@@ -101,6 +101,17 @@
                         id="masterSearch"
                         placeholder="Cari data..."
                     >
+                    <button
+                        type="button"
+                        id="masterSearchClear"
+                        class="master-search-clear"
+                        aria-label="Hapus pencarian"
+                        hidden
+                    >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
 
                 <select id="masterStatus" class="master-filter">
@@ -110,11 +121,13 @@
                     <option value="Tidak Aktif">Tidak Aktif</option>
                 </select>
 
-                <button type="button" id="resetMasterFilter" class="reset-filter">
+                <button type="button" id="resetMasterFilter" class="reset-filter" hidden>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
                     Reset Filter
                 </button>
             </div>
-
             <div class="master-table-wrapper">
                 <table class="master-table">
                     <thead id="masterTableHead"></thead>

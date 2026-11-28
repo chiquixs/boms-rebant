@@ -575,6 +575,36 @@ document.addEventListener('DOMContentLoaded', function () {
         renderTable();
     });
 
+        /* =========================================
+       TOMBOL × PENCARIAN + RESET FILTER
+    ========================================= */
+
+    const searchClear = document.getElementById('masterSearchClear');
+    const resetButton = document.getElementById('resetMasterFilter');
+
+    function syncFilterTools() {
+        const isFiltering = searchInput.value.trim() !== ''
+            || statusFilter.value !== '';
+
+        searchClear.hidden = searchInput.value === '';
+        resetButton.hidden = !isFiltering;
+    }
+
+    searchInput.addEventListener('input', syncFilterTools);
+    statusFilter.addEventListener('change', syncFilterTools);
+    resetButton.addEventListener('click', syncFilterTools);
+    tabButtons.forEach(button => button.addEventListener('click', syncFilterTools));
+
+    searchClear.addEventListener('click', function () {
+        searchInput.value = '';
+        currentPage = 1;
+        renderTable();
+        syncFilterTools();
+        searchInput.focus();
+    });
+
+    syncFilterTools();
+
     pagination.addEventListener('click', function (event) {
         const button = event.target.closest('[data-page]');
         if (!button || button.disabled) return;

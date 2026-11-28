@@ -453,6 +453,43 @@ document.addEventListener('DOMContentLoaded', function () {
         fetchActivities();
     });
 
+        /* =========================================
+       TOMBOL × PENCARIAN + RESET FILTER
+    ========================================= */
+
+    const searchClear = document.getElementById('activitySearchClear');
+    const resetButton = document.getElementById('resetFilter');
+
+    function syncFilterTools() {
+        const isFiltering = searchInput.value.trim() !== ''
+            || categoryInput.value !== 'all'
+            || startDateInput.value !== ''
+            || endDateInput.value !== '';
+
+        searchClear.hidden = searchInput.value === '';
+        resetButton.hidden = !isFiltering;
+    }
+
+    searchInput.addEventListener('input', syncFilterTools);
+    categoryInput.addEventListener('change', syncFilterTools);
+    startDateInput.addEventListener('change', syncFilterTools);
+    endDateInput.addEventListener('change', syncFilterTools);
+    resetButton.addEventListener('click', syncFilterTools);
+
+    searchClear.addEventListener('click', function () {
+        clearTimeout(searchDebounceTimer);
+
+        searchInput.value = '';
+        currentPage = 1;
+
+        fetchActivities();
+        syncFilterTools();
+
+        searchInput.focus();
+    });
+
+    syncFilterTools();
+
     pagination.addEventListener('click', function (event) {
         const button = event.target.closest('[data-page]');
 

@@ -2064,3 +2064,129 @@
         transform: none;
     }
 }
+
+
+
+/* =========================
+   KOLOM PENCARIAN: TOMBOL × + RESET FILTER
+========================= */
+
+.product-search-clear {
+    width: 22px;
+    height: 22px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    padding: 0;
+
+    border: 0;
+    border-radius: 50%;
+
+    background: transparent;
+
+    color: #9A9E95;
+
+    cursor: pointer;
+
+    transition: 0.2s ease;
+}
+
+.product-search-clear[hidden] {
+    display: none;
+}
+
+.product-search-clear svg {
+    transition: transform 0.2s ease;
+}
+
+.product-search-clear:hover {
+    background: var(--green-light);
+
+    color: var(--green-dark);
+}
+
+.product-search-clear:hover svg {
+    transform: rotate(90deg);
+}
+
+.product-search-clear:active {
+    transform: scale(0.92);
+}
+
+.product-search-clear:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 1px;
+}
+
+/* Reset Filter: pil hijau, hanya dirender saat memfilter */
+
+.product-reset-filter {
+    height: 38px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    padding: 0 14px;
+
+    border: 1px solid #DCE7D7;
+    border-radius: 20px;
+
+    background: var(--green-light);
+
+    color: var(--green-dark);
+
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition: 0.2s ease;
+}
+
+.product-reset-filter svg {
+    flex-shrink: 0;
+
+    transition: transform 0.2s ease;
+}
+
+.product-reset-filter:hover {
+    border-color: var(--green);
+
+    background: #E3EFE0;
+
+    color: var(--green-dark);
+}
+
+.product-reset-filter:hover svg {
+    transform: rotate(90deg);
+}
+
+.product-reset-filter:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .product-search-clear,
+    .product-search-clear svg,
+    .product-reset-filter,
+    .product-reset-filter svg {
+        transition: none;
+    }
+
+    .product-search-clear:hover svg,
+    .product-reset-filter:hover svg,
+    .product-search-clear:active {
+        transform: none;
+    }
+}

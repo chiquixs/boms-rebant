@@ -58,10 +58,18 @@
 
     <div class="stock-history-card">
 
-        <div class="stock-history-filter-section">
-            <div class="stock-history-section-heading">
-                <h2>Filter Transaksi</h2>
-                <p>Filter pergerakan bahan berdasarkan jenis transaksi dan periode.</p>
+            <div class="stock-history-section-heading stock-history-filter-heading">
+                <div>
+                    <h2>Filter Transaksi</h2>
+                    <p>Filter pergerakan bahan berdasarkan jenis transaksi dan periode.</p>
+                </div>
+
+                <button type="button" id="resetHistoryFilter" class="history-reset-filter" hidden>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                    Reset Filter
+                </button>
             </div>
 
             <div class="stock-history-filters">
