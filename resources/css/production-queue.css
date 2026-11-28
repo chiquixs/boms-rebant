@@ -1587,3 +1587,95 @@
         transform: none;
     }
 }
+
+/* ========================================
+   HEADER DAFTAR PEKERJAAN PRODUKSI
+======================================== */
+
+.pq-card-header {
+    background: var(--green-dark);
+    color: var(--white);
+}
+
+.pq-card-header h2,
+.pq-card-header p,
+.pq-card-header span {
+    color: var(--white);
+}
+
+.pq-card-header .pq-count {
+    background: rgba(255, 255, 255, 0.18);
+    color: var(--white);
+}
+
+/* ========================================
+   HEADER TABEL PRODUCTION QUEUE
+======================================== */
+
+.pq-table thead th {
+    background: var(--green-dark);
+    color: var(--white);
+}
+
+/* ========================================
+   HEADER MODAL DETAIL PRODUKSI
+======================================== */
+
+#pdOverlay .pe-header {
+    background: var(--green-dark);
+    border-bottom-color: var(--green-dark);
+}
+
+#pdOverlay .pe-header-text h2,
+#pdOverlay .pe-header-text strong {
+    color: var(--white);
+}
+
+#pdOverlay .pe-header-text p {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+#pdOverlay .pe-header-icon {
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--white);
+}
+
+#pdOverlay .pe-close {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* ========================================
+   HEADER MODAL EKSEKUSI PRODUKSI
+======================================== */
+
+#peOverlay .pe-header {
+    background: var(--green-dark);
+    border-bottom-color: var(--green-dark);
+}
+
+#peOverlay .pe-header-text h2,
+#peOverlay .pe-header-text strong {
+    color: var(--white);
+}
+
+#peOverlay .pe-header-text p {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+#peOverlay .pe-header-icon {
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--white);
+}
+
+#peOverlay .pe-close {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* ========================================
+   HEADER TABEL MATERIAL USAGE
+======================================== */
+
+#peOverlay .pe-table thead th {
+    background: var(--green-dark);
+    color: var(--white);
+}

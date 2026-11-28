@@ -1058,3 +1058,37 @@ a.pd-stat:hover .pq-stat-icon {
     }
 
 }
+
+
+/* ========================================
+   HEADER PANEL PRODUCTION DASHBOARD
+======================================== */
+
+.pd-panel-head {
+    background: #526A48;
+    border-bottom: 1px solid #465C3E;
+}
+
+/* Judul panel */
+.pd-panel-head h2 {
+    color: #FFFFFF;
+}
+
+/* Deskripsi panel */
+.pd-panel-head p {
+    color: #E3EBDD;
+}
+
+/* Link Lihat Semua / Buka Planning */
+.pd-panel-head .pd-link {
+    color: #FFFFFF;
+}
+
+.pd-panel-head .pd-link:hover {
+    color: #E3EBDD;
+}
+
+/* Fokus keyboard pada link */
+.pd-panel-head .pd-link:focus-visible {
+    outline-color: #FFFFFF;
+}

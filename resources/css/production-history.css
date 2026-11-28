@@ -1086,3 +1086,40 @@
         transform: none;
     }
 }
+
+
+/* ========================================
+   HEADER MODAL DETAIL RIWAYAT PRODUKSI
+======================================== */
+
+#phdOverlay .pe-header {
+    background: #526A48;
+    border-bottom: 1px solid #465C3E;
+}
+
+#phdOverlay .pe-header-text h2 {
+    color: #FFFFFF;
+}
+
+#phdOverlay .pe-header-text p {
+    color: #E3EBDD;
+}
+
+#phdOverlay .pe-header-text p strong {
+    color: #FFFFFF;
+}
+
+#phdOverlay .pe-header-icon {
+    background: rgba(255, 255, 255, 0.15);
+    color: #FFFFFF;
+}
+
+#phdOverlay .pe-close {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+#phdOverlay .pe-close:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
