@@ -59,7 +59,7 @@
     <section class="report-summary-grid">
         <article class="report-summary-card gmv-card">
             <div class="summary-card-top">
-                <span class="summary-label">GMV</span>
+                <span class="summary-label">Total Omzet</span>
                 <span class="summary-icon revenue-icon">Rp</span>
             </div>
             <h2 id="totalGmv">Rp0</h2>
@@ -68,7 +68,7 @@
 
         <article class="report-summary-card">
             <div class="summary-card-top">
-                <span class="summary-label">Total Omzet</span>
+                <span class="summary-label">GMV</span>
                 <span class="summary-icon revenue-icon">Rp</span>
             </div>
             <h2 id="totalRevenue">Rp0</h2>

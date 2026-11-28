@@ -228,7 +228,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div class="platform-progress-fill ${key}-fill"
                              style="width: ${pct}%${otherFill}"></div>
                     </div>
-                    <span class="platform-percentage">${pct.toFixed(1)}% dari GMV</span>
+                    <span class="platform-percentage">${pct.toFixed(1)}% dari Total Omzet</span>
                 </div>
             `;
         }).join(''));
@@ -545,8 +545,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             <h2>1. Ringkasan</h2>
             <div class="pr-summary">
-                <div class="pr-card"><span>GMV (Completed)</span><strong>${rupiah(gmv)}</strong></div>
-                <div class="pr-card"><span>Total Omzet</span><strong>${rupiah(revenue)}</strong></div>
+                <div class="pr-card"><span>Total Omzet (Completed)</span><strong>${rupiah(gmv)}</strong></div>
+                <div class="pr-card"><span>GMV</span><strong>${rupiah(revenue)}</strong></div>
                 <div class="pr-card"><span>Produk Terjual</span><strong>${numberFormat(units)} unit</strong></div>
                 <div class="pr-card"><span>Total Transaksi</span><strong>${numberFormat(data.length)}</strong></div>
                 <div class="pr-card"><span>Rata-rata Transaksi</span><strong>${rupiah(average)}</strong></div>
