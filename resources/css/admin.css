@@ -850,3 +850,69 @@ body::after {
     }
 
 }
+
+/* =========================
+   SIDEBAR MENGAMBANG
+   (sudut melengkung + terpisah dari tepi layar)
+========================= */
+
+:root {
+    --sidebar-gap: 16px;
+    --sidebar-radius: 24px;
+
+    /* lebar sidebar + jarak kiri & kanan yang dipakai konten */
+    --sidebar-offset: calc(var(--sidebar-width) + (var(--sidebar-gap) * 2));
+}
+
+.sidebar {
+    top: var(--sidebar-gap);
+    bottom: var(--sidebar-gap);
+    left: var(--sidebar-gap);
+
+    border: 1px solid var(--border);
+    border-radius: var(--sidebar-radius);
+
+    box-shadow:
+        0 12px 32px rgba(37, 40, 35, 0.07);
+
+    /* kalau layar pendek, isi sidebar bisa digulir di dalam kartu */
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.admin-main {
+    width: calc(100% - var(--sidebar-offset));
+
+    margin-left: var(--sidebar-offset);
+}
+
+/* HP/tablet: sidebar sudah berupa rel kecil, jaraknya dibuat lebih tipis */
+@media (max-width: 900px) {
+
+    :root {
+        --sidebar-gap: 10px;
+        --sidebar-radius: 20px;
+    }
+
+}
+
+/* =========================
+   TOPBAR MENGAMBANG
+   (judul "Business Operation Management System" + notifikasi)
+========================= */
+
+.topbar {
+    /* jarak atas & kanan sama dengan sidebar, jadi sejajar */
+    margin: var(--sidebar-gap) var(--sidebar-gap) 0 0;
+
+    padding: 0 28px;
+
+    background: var(--white);
+
+    border: 1px solid var(--border);
+    border-radius: var(--sidebar-radius);
+
+    box-shadow:
+        0 12px 32px rgba(37, 40, 35, 0.07);
+}
+

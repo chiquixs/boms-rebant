@@ -1675,3 +1675,26 @@
         transform: none;
     }
 }
+
+/* HEADER MODAL BUAT PERMINTAAN PRODUKSI (MTS) */
+#spmOverlay .pe-header {
+    background: var(--green-dark);
+    color: #FFFFFF;
+}
+
+#spmOverlay .pe-header h2,
+#spmOverlay .pe-header h3,
+#spmOverlay .pe-header p,
+#spmOverlay .pe-header span {
+    color: #FFFFFF;
+}
+
+#spmOverlay .pe-header-icon {
+    background: rgba(255, 255, 255, 0.15);
+    color: #FFFFFF;
+}
+
+#spmOverlay .pe-close {
+    color: #FFFFFF;
+}
+
