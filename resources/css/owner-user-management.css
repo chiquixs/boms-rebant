@@ -1460,3 +1460,124 @@
 .user-search input:focus-visible {
     outline: none;
 }
+
+/* =========================
+   HIJAU TUA: judul kolom tabel, kartu hak akses, header modal
+========================= */
+
+/* ----- Judul kolom: Pengguna / Role / Tanggal Bergabung / Status Akun / Aksi ----- */
+
+.user-table th {
+    background: #526A48;
+    color: #ffffff;
+}
+
+.user-table th:first-child {
+    border-top-left-radius: 10px;
+}
+
+.user-table th:last-child {
+    border-top-right-radius: 10px;
+}
+
+
+/* ----- Kartu hak akses: Business Owner / Admin / Production ----- */
+
+.role-access-card {
+    /* sudut atas kartu tetap membulat di belakang header hijau */
+    overflow: hidden;
+}
+
+.role-card-heading {
+    /* header selebar kartu (padding kartu 19px) */
+    margin: -19px -19px 0;
+    padding: 16px 19px;
+
+    background: #526A48;
+
+    border-bottom: none;
+}
+
+.role-card-heading strong {
+    color: #ffffff;
+}
+
+.role-card-heading small {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+
+/* ----- Modal: USER MANAGEMENT (Tambah/Edit) dan USER INFORMATION (Detail) ----- */
+
+.user-modal-content {
+    --modal-pad: 24px;
+}
+
+@media (max-width: 480px) {
+
+    .user-modal-content {
+        --modal-pad: 18px;
+    }
+
+}
+
+.user-modal-content .modal-heading {
+    align-items: center;
+
+    /* header selebar kartu modal */
+    margin: calc(var(--modal-pad) * -1) calc(var(--modal-pad) * -1) 22px;
+    padding: 20px var(--modal-pad);
+
+    background: #526A48;
+}
+
+.user-modal-content .modal-heading span {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.user-modal-content .modal-heading h2 {
+    color: #ffffff;
+}
+
+.user-modal-content .modal-heading p {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.user-modal-content .modal-close {
+    background: rgba(255, 255, 255, 0.16);
+
+    color: #ffffff;
+
+    transition: background 0.2s ease;
+}
+
+.user-modal-content .modal-close:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.user-modal-content .modal-close:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+
+
+/* =========================
+   TOMBOL EKSPOR: HIJAU TUA
+========================= */
+
+.export-button {
+    background: var(--green-dark, #526A48);
+
+    border-color: var(--green-dark, #526A48);
+
+    color: #FFFFFF;
+}
+
+.export-button:hover {
+    background: #40583A;
+
+    border-color: #40583A;
+
+    color: #FFFFFF;
+}

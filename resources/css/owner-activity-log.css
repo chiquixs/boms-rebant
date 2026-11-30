@@ -1064,3 +1064,128 @@
 .activity-filter-field select:focus-visible {
     outline: none;
 }
+
+/* =========================
+   HIJAU TUA: Daftar Aktivitas, tabel, modal ACTIVITY DETAIL
+========================= */
+
+.activity-table-panel {
+    --panel-pad: 20px;
+}
+
+@media (max-width: 450px) {
+
+    .activity-table-panel {
+        --panel-pad: 15px;
+    }
+
+}
+
+
+/* ----- Header panel: Daftar Aktivitas + ↓ Excel ↓ CSV ----- */
+
+.activity-table-header {
+    /* header selebar panel, menyatu dengan judul kolom di bawahnya */
+    margin: calc(var(--panel-pad) * -1) calc(var(--panel-pad) * -1) 0;
+    padding: 16px var(--panel-pad);
+
+    background: #526a48;
+
+    /* sudut atas mengikuti sudut panel */
+    border-radius: 11px 11px 0 0;
+
+    /* garis tipis pemisah antara header dan judul kolom */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.activity-table-header h3 {
+    color: #ffffff;
+}
+
+.activity-table-header p {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+/* tombol export berada di atas hijau: putih transparan */
+.activity-export-button {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.55);
+    color: #ffffff;
+}
+
+.activity-export-button:hover {
+    background: rgba(255, 255, 255, 0.26);
+    border-color: #ffffff;
+}
+
+.activity-export-button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+
+/* ----- Tabel: ID Aktivitas / Waktu / Kategori / Aktivitas / Pengguna / Detail ----- */
+
+.activity-table-responsive {
+    margin: 0 calc(var(--panel-pad) * -1);
+    width: auto;
+}
+
+.activity-table thead th {
+    background: #526a48;
+    color: #ffffff;
+
+    border-bottom: 1px solid #526a48;
+}
+
+/* isi tabel sejajar dengan tepi header panel */
+.activity-table th:first-child,
+.activity-table td:first-child {
+    padding-left: var(--panel-pad);
+}
+
+.activity-table th:last-child,
+.activity-table td:last-child {
+    padding-right: var(--panel-pad);
+}
+
+
+/* ----- Modal: ACTIVITY DETAIL / Detail Aktivitas ----- */
+
+.activity-modal-header {
+    align-items: center;
+
+    /* header selebar kartu modal (padding kartu 22px) */
+    margin: -22px -22px 0;
+    padding: 18px 22px;
+
+    background: #526a48;
+
+    border-bottom: none;
+    border-radius: 14px 14px 0 0;
+}
+
+.activity-modal-header p {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.activity-modal-header h3 {
+    color: #ffffff;
+}
+
+.activity-modal-close {
+    background: rgba(255, 255, 255, 0.16);
+
+    color: #ffffff;
+
+    transition: background 0.2s ease;
+}
+
+.activity-modal-close:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.activity-modal-close:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
