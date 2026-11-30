@@ -1260,3 +1260,77 @@
         transform: none;
     }
 }
+
+
+/* ========================================
+   DARK GREEN HEADER - OWNER DASHBOARD
+======================================== */
+
+/* 1. FILTER TANGGAL */
+.owner-date-filter {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+    color: #FFFFFF;
+}
+
+.owner-date-filter:hover,
+.owner-date-filter:focus-within {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+    box-shadow: 0 0 0 3px rgba(62, 107, 47, 0.15);
+}
+
+.odf-trigger {
+    color: #FFFFFF;
+}
+
+.odf-trigger svg {
+    color: #FFFFFF;
+}
+
+/* 2-5. HEADER SEMUA PANEL */
+.owner-card-header {
+    background: var(--green-dark);
+    border-bottom: 1px solid var(--green-dark);
+}
+
+/* Judul panel */
+.owner-card-header h2 {
+    color: #FFFFFF;
+}
+
+/* Deskripsi panel */
+.owner-card-header p {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+/* Link Lihat Semua / Lihat Detail */
+.owner-card-header .owner-view-all {
+    color: #FFFFFF;
+}
+
+.owner-card-header .owner-view-all:hover {
+    color: #DCEBD5;
+    opacity: 1;
+}
+
+/* Hover link */
+.owner-card-header .owner-view-all {
+    transition: 0.2s ease;
+}
+
+.owner-card-header .owner-view-all:hover {
+    transform: translateX(3px);
+}
+
+/* Fokus keyboard */
+.owner-card-header .owner-view-all:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 3px;
+}
+
+/* Popover filter tetap putih */
+.odf-popover {
+    background: #FFFFFF;
+    color: var(--text);
+}

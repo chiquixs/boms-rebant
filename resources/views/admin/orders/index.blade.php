@@ -558,13 +558,13 @@
                     type="button"
                     class="modal-cancel"
                     id="cancelAddOrder">
-                    Cancel
+                    Batal
                 </button>
 
                 <button
                     type="submit"
                     class="modal-save">
-                    Save Order
+                    Simpan Pesanan
                 </button>
 
             </div>

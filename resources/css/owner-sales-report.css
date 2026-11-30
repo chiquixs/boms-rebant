@@ -1360,3 +1360,107 @@
         transform: none;
     }
 }
+
+/* =========================
+   HIJAU TUA: tombol export, Performa Produk, Riwayat Transaksi
+========================= */
+
+/* ----- Tombol ↓ PDF / ↓ Excel / ↓ CSV ----- */
+
+.export-button {
+    background: #526a48;
+    border-color: #526a48;
+    color: #ffffff;
+}
+
+.export-button:hover {
+    background: #405638;
+    border-color: #405638;
+}
+
+.export-button:focus-visible {
+    outline: 2px solid #9dba8c;
+    outline-offset: 2px;
+}
+
+
+/* ----- Panel: Performa Produk & Riwayat Transaksi ----- */
+
+.product-performance-panel,
+.transaction-panel {
+    --panel-pad: 20px;
+
+    /* sudut atas panel tetap membulat di belakang header hijau */
+    overflow: hidden;
+}
+
+@media (max-width: 480px) {
+
+    .product-performance-panel,
+    .transaction-panel {
+        --panel-pad: 15px;
+    }
+
+}
+
+
+/* header panel (judul + deskripsi + tag) dibuat selebar panel */
+.product-performance-panel .panel-heading,
+.transaction-panel .panel-heading {
+    margin: calc(var(--panel-pad) * -1) calc(var(--panel-pad) * -1) 0;
+    padding: 16px var(--panel-pad);
+
+    background: #526a48;
+
+    /* garis pemisah putih antara header panel dan judul kolom */
+    border-bottom: 1px solid #ffffff;
+}
+
+.product-performance-panel .panel-heading h3,
+.transaction-panel .panel-heading h3 {
+    color: #ffffff;
+}
+
+.product-performance-panel .panel-heading p,
+.transaction-panel .panel-heading p {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.product-performance-panel .panel-tag,
+.transaction-panel .completed-badge {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+
+/* ----- Tabel: judul kolom hijau tua + garis pemisah putih ----- */
+
+.product-performance-panel .table-responsive,
+.transaction-panel .table-responsive {
+    margin: 0 calc(var(--panel-pad) * -1);
+    width: auto;
+}
+
+.product-performance-panel .report-table thead th,
+.transaction-panel .report-table thead th {
+    background: #526a48;
+    color: #ffffff;
+
+    border-bottom: 1px solid #526a48;
+}
+
+
+/* isi tabel sejajar dengan tepi header panel */
+.product-performance-panel .report-table th:first-child,
+.product-performance-panel .report-table td:first-child,
+.transaction-panel .report-table th:first-child,
+.transaction-panel .report-table td:first-child {
+    padding-left: var(--panel-pad);
+}
+
+.product-performance-panel .report-table th:last-child,
+.product-performance-panel .report-table td:last-child,
+.transaction-panel .report-table th:last-child,
+.transaction-panel .report-table td:last-child {
+    padding-right: var(--panel-pad);
+}

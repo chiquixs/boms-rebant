@@ -1536,3 +1536,207 @@
 .master-search input:focus-visible {
     outline: none;
 }
+
+/* =========================
+   TAB TERPISAH (kartu sendiri)
+   Gaya tab asli tidak diubah (garis bawah saat aktif)
+========================= */
+
+/* pembungkus jadi transparan: tab dan panel masing-masing kartu */
+.master-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+}
+
+/* hanya kartunya: gaya tiap tab (.master-tab) tetap bawaan */
+.master-tabs {
+    padding: 0 12px;
+
+    background: #ffffff;
+    border: 1px solid #E7E9E4;
+    border-radius: 14px;
+}
+
+.master-panel {
+    --panel-pad: 22px;
+
+    background: #ffffff;
+    border: 1px solid #E7E9E4;
+    border-radius: 14px;
+
+    /* sudut atas tetap membulat di belakang header hijau */
+    overflow: hidden;
+}
+
+@media (max-width: 700px) {
+
+    .master-panel {
+        --panel-pad: 15px;
+    }
+
+}
+
+/* =========================
+   PANEL DATA: header, toolbar, judul kolom hijau tua
+   (berlaku untuk semua tab, termasuk Data Kategori)
+========================= */
+
+/* ----- Judul panel + View Only ----- */
+
+.master-panel .panel-heading {
+    margin: calc(var(--panel-pad) * -1) calc(var(--panel-pad) * -1) 0;
+    padding: 18px var(--panel-pad) 12px;
+
+    background: #526A48;
+}
+
+.master-panel .panel-heading h2 {
+    color: #ffffff;
+}
+
+.master-panel .panel-heading p {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.read-only-label {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.read-only-label span {
+    color: #C9DEBF;
+}
+
+
+/* ----- Toolbar (pencarian + filter) menyatu dengan header ----- */
+
+.master-toolbar {
+    margin: 0 calc(var(--panel-pad) * -1);
+    padding: 0 var(--panel-pad) 16px;
+
+    background: #526A48;
+
+    /* garis pemisah putih antara toolbar dan judul kolom */
+    border-bottom: 1px solid #ffffff;
+}
+
+.master-search {
+    background: #ffffff;
+    border-color: #ffffff;
+}
+
+.master-filter {
+    border-color: #ffffff;
+}
+
+.reset-filter {
+    border-color: #ffffff;
+    color: #526A48;
+}
+
+
+/* ----- Tabel: judul kolom hijau tua + garis pemisah putih ----- */
+
+.master-table-wrapper {
+    margin: 0 calc(var(--panel-pad) * -1);
+    width: auto;
+}
+
+.master-table > thead > tr > th {
+    background: #526A48;
+    color: #ffffff;
+
+    border-bottom: 1px solid #526A48;
+
+    vertical-align: middle;
+}
+
+
+.master-table > tbody > tr > td {
+    vertical-align: middle;
+}
+
+/* isi tabel sejajar dengan tepi header panel */
+.master-table > thead > tr > th:first-child,
+.master-table > tbody > tr:not(.variant-sub-row) > td:first-child {
+    padding-left: var(--panel-pad);
+}
+
+.master-table > thead > tr > th:last-child,
+.master-table > tbody > tr:not(.variant-sub-row) > td:last-child {
+    padding-right: var(--panel-pad);
+}
+
+
+/* =========================
+   MODAL: MASTER DATA DETAIL (header hijau tua)
+========================= */
+
+/* padding kartu dipindah ke tiap bagian agar header bisa selebar kartu */
+.master-modal-card {
+    padding: 0;
+}
+
+.modal-heading {
+    align-items: center;
+
+    padding: 18px 23px;
+
+    background: #526A48;
+
+    border-bottom: 1px solid #526A48;
+}
+
+.modal-eyebrow {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.modal-heading h3 {
+    margin-top: 5px;
+
+    color: #ffffff;
+}
+
+.modal-close {
+    width: 32px;
+    height: 32px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border-radius: 8px;
+
+    color: rgba(255, 255, 255, 0.85);
+
+    line-height: 1;
+
+    transition: 0.2s ease;
+}
+
+.modal-close:hover {
+    background: rgba(255, 255, 255, 0.16);
+
+    color: #ffffff;
+}
+
+.modal-close:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+.detail-content {
+    padding: 15px 23px;
+}
+
+.modal-footer {
+    padding: 12px 23px 20px;
+}
