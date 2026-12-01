@@ -565,15 +565,8 @@
         let toastTimer = null;
 
         function showToast(message) {
-
-            els.toast.textContent = message;
-            els.toast.classList.add('show');
-
-            clearTimeout(toastTimer);
-
-            toastTimer = setTimeout(function() {
-                els.toast.classList.remove('show');
-            }, 3200);
+            const isError = /gagal|tidak|belum|error/i.test(message);
+            window.appToast(isError ? 'error' : 'success', message);
         }
 
 

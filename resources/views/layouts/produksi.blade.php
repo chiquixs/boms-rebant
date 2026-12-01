@@ -10,6 +10,7 @@
 
     @vite([
         'resources/css/admin.css',
+        'resources/js/ui-effects.js',
         'resources/css/produksi.css',
         'resources/css/production-queue.css',
         'resources/css/production-execution-modal.css',
