@@ -4,41 +4,28 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!startDateInput || !endDateInput) return;
 
-    const rupiah = function (number) {
+    const rupiah = function (n) {
         return new Intl.NumberFormat('id-ID', {
-            style: 'currency',
-            currency: 'IDR',
-            maximumFractionDigits: 0
-        }).format(number);
+            style: 'currency', currency: 'IDR', maximumFractionDigits: 0
+        }).format(n);
     };
 
-    const numberFormat = function (number) {
-        return new Intl.NumberFormat('id-ID').format(number);
+    const numberFormat = function (n) {
+        return new Intl.NumberFormat('id-ID').format(n);
     };
 
-    const formatDate = function (dateString) {
-        const date = new Date(dateString + 'T00:00:00');
-
-        return date.toLocaleDateString('id-ID', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric'
+    const formatDate = function (s) {
+        return new Date(s + 'T00:00:00').toLocaleDateString('id-ID', {
+            day: 'numeric', month: 'short', year: 'numeric'
         });
     };
 
     const escapeHTML = function (value) {
-        return String(value).replace(/[&<>"']/g, function (character) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#039;'
-            }[character];
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c];
         });
     };
 
-    // Aman kalau elemen tidak ada di view
     const setText = function (id, value) {
         const el = document.getElementById(id);
         if (el) el.textContent = value;
@@ -49,33 +36,36 @@ document.addEventListener('DOMContentLoaded', function () {
         if (el) el.innerHTML = html;
     };
 
-    // Transaksi dianggap selesai bila status_code COMPLETED (atau status_class completed)
+    // Jika field status tidak ada, dianggap completed
+    // (controller hanya mengirim order COMPLETED)
     const isCompleted = function (item) {
-        return item.status_code === 'COMPLETED' || item.status_class === 'completed';
+        const code = String(item.status_code || item.status || 'COMPLETED').toUpperCase();
+        return code === 'COMPLETED' || item.status_class === 'completed';
     };
 
-    // Kelompok platform dari nama aslinya ("TikTok Shop" tetap dikenali sebagai TikTok)
     const platformKey = function (name) {
         const n = String(name || '').toLowerCase();
-
         if (n.indexOf('tiktok') !== -1) return 'tiktok';
         if (n.indexOf('shopee') !== -1) return 'shopee';
-
         return 'other';
     };
 
-    // allTransactions       : semua status, dipakai kartu, tren, dan performa produk
-    // completedTransactions : hanya COMPLETED, dipakai GMV, platform, riwayat, dan export
+    // Item per transaksi; jika tidak ada rincian, pakai satu baris gabungan
+    const itemsOf = function (t) {
+        return (t.items && t.items.length)
+            ? t.items
+            : [{ name: t.product, quantity: t.quantity, total: t.total }];
+    };
+
+    const sumTotal = function (list) {
+        return list.reduce(function (s, i) { return s + Number(i.total || 0); }, 0);
+    };
+
     let allTransactions = [];
     let completedTransactions = [];
-
     let isLoading = false;
 
-    /*
-    |--------------------------------------------------------------------------
-    | AMBIL DATA DARI SERVER
-    |--------------------------------------------------------------------------
-    */
+    /* ---------- DATA ---------- */
 
     async function getFilteredTransactions() {
         const start = startDateInput.value;
@@ -117,33 +107,22 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function updatePeriodLabel() {
-        setText(
-            'periodLabel',
-            'Periode ' + formatDate(startDateInput.value) + ' – ' + formatDate(endDateInput.value)
-        );
+        setText('periodLabel',
+            'Periode ' + formatDate(startDateInput.value) + ' – ' + formatDate(endDateInput.value));
     }
 
-    function sumTotal(list) {
-        return list.reduce(function (sum, item) {
-            return sum + item.total;
-        }, 0);
-    }
+    /* ---------- RENDER LAYAR ---------- */
 
     function renderSummary(data, completed) {
         const revenue = sumTotal(data);
         const gmv = sumTotal(completed);
-
-        const products = data.reduce(function (sum, item) {
-            return sum + item.quantity;
-        }, 0);
-
-        const transactionCount = data.length;
-        const average = transactionCount > 0 ? revenue / transactionCount : 0;
+        const units = data.reduce(function (s, i) { return s + Number(i.quantity || 0); }, 0);
+        const average = data.length > 0 ? revenue / data.length : 0;
 
         setText('totalGmv', rupiah(gmv));
         setText('totalRevenue', rupiah(revenue));
-        setText('totalProducts', numberFormat(products));
-        setText('totalTransactions', numberFormat(transactionCount));
+        setText('totalProducts', numberFormat(units));
+        setText('totalTransactions', numberFormat(data.length));
         setText('averageOrderValue', rupiah(average));
     }
 
@@ -153,21 +132,19 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        const dailyRevenue = {};
-
+        const daily = {};
         data.forEach(function (item) {
-            dailyRevenue[item.date] = (dailyRevenue[item.date] || 0) + item.total;
+            daily[item.date] = (daily[item.date] || 0) + Number(item.total || 0);
         });
 
-        const dates = Object.keys(dailyRevenue).sort();
-        const maxRevenue = Math.max(...Object.values(dailyRevenue), 1);
+        const dates = Object.keys(daily).sort();
+        const max = Math.max(...Object.values(daily), 1);
 
         setHTML('salesChart', dates.map(function (date) {
-            const revenue = dailyRevenue[date];
-            const height = Math.max((revenue / maxRevenue) * 100, 3);
+            const revenue = daily[date];
+            const height = Math.max((revenue / max) * 100, 3);
             const label = new Date(date + 'T00:00:00').toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'short'
+                day: 'numeric', month: 'short'
             });
 
             return `
@@ -183,35 +160,30 @@ document.addEventListener('DOMContentLoaded', function () {
         }).join(''));
     }
 
-    // Performa platform: hanya transaksi completed, semua platform dari tabel platforms
-    function renderPlatformChart(completed) {
-        const byPlatform = {};
-
-        completed.forEach(function (item) {
+    function platformTotals(list) {
+        const by = {};
+        list.forEach(function (item) {
             const name = item.platform || '-';
-            byPlatform[name] = (byPlatform[name] || 0) + item.total;
+            by[name] = (by[name] || 0) + Number(item.total || 0);
         });
 
-        const entries = Object.keys(byPlatform)
-            .map(function (name) {
-                return { name: name, total: byPlatform[name] };
-            })
-            .sort(function (a, b) {
-                return b.total - a.total;
-            });
+        return Object.keys(by)
+            .map(function (name) { return { name: name, total: by[name] }; })
+            .sort(function (a, b) { return b.total - a.total; });
+    }
 
-        const grandTotal = entries.reduce(function (sum, entry) {
-            return sum + entry.total;
-        }, 0);
+    function renderPlatformChart(completed) {
+        const entries = platformTotals(completed);
+        const grand = entries.reduce(function (s, e) { return s + e.total; }, 0);
 
-        if (entries.length === 0 || grandTotal === 0) {
+        if (entries.length === 0 || grand === 0) {
             setHTML('platformChart', '<div class="chart-empty">Belum ada data platform dari transaksi completed.</div>');
             return;
         }
 
         setHTML('platformChart', entries.map(function (entry) {
             const key = platformKey(entry.name);
-            const pct = (entry.total / grandTotal) * 100;
+            const pct = (entry.total / grand) * 100;
             const otherDot = key === 'other' ? ' style="background:#6B8FB5"' : '';
             const otherFill = key === 'other' ? ';background:#6B8FB5' : '';
 
@@ -234,64 +206,51 @@ document.addEventListener('DOMContentLoaded', function () {
         }).join(''));
     }
 
-    // Satu order bisa berisi beberapa produk, jadi dihitung per item
-    function renderProductTable(data) {
+    function productTotals(data) {
         const products = {};
 
-        data.forEach(function (transaction) {
-            (transaction.items || []).forEach(function (item) {
-                if (!products[item.name]) {
-                    products[item.name] = { quantity: 0, revenue: 0 };
-                }
-
-                products[item.name].quantity += item.quantity;
-                products[item.name].revenue += item.total;
+        data.forEach(function (t) {
+            itemsOf(t).forEach(function (it) {
+                if (!products[it.name]) products[it.name] = { quantity: 0, revenue: 0 };
+                products[it.name].quantity += Number(it.quantity || 0);
+                products[it.name].revenue += Number(it.total || 0);
             });
         });
 
-        const sortedProducts = Object.entries(products)
-            .map(function ([name, value]) {
-                return {
-                    name: name,
-                    quantity: value.quantity,
-                    revenue: value.revenue
-                };
+        return Object.keys(products)
+            .map(function (name) {
+                return { name: name, quantity: products[name].quantity, revenue: products[name].revenue };
             })
-            .sort(function (a, b) {
-                return b.quantity - a.quantity;
-            });
+            .sort(function (a, b) { return b.quantity - a.quantity; });
+    }
 
-        if (sortedProducts.length === 0) {
-            setHTML(
-                'productTableBody',
-                '<tr><td colspan="4" class="empty-table">Tidak ada data produk pada periode ini.</td></tr>'
-            );
+    function renderProductTable(data) {
+        const list = productTotals(data);
+
+        if (list.length === 0) {
+            setHTML('productTableBody',
+                '<tr><td colspan="4" class="empty-table">Tidak ada data produk pada periode ini.</td></tr>');
             return;
         }
 
-        setHTML('productTableBody', sortedProducts.map(function (product, index) {
+        setHTML('productTableBody', list.map(function (p, i) {
             return `
                 <tr>
-                    <td><span class="rank-number">${index + 1}</span></td>
-                    <td class="product-name-cell">${escapeHTML(product.name)}</td>
-                    <td>${numberFormat(product.quantity)} unit</td>
-                    <td>${rupiah(product.revenue)}</td>
+                    <td><span class="rank-number">${i + 1}</span></td>
+                    <td class="product-name-cell">${escapeHTML(p.name)}</td>
+                    <td>${numberFormat(p.quantity)} unit</td>
+                    <td>${rupiah(p.revenue)}</td>
                 </tr>
             `;
         }).join(''));
     }
 
-    // Riwayat transaksi: hanya yang berstatus completed
     function renderTransactionTable(completed) {
         setHTML('paginationControls', '');
 
-        const totalData = completed.length;
-
-        if (totalData === 0) {
-            setHTML(
-                'transactionTableBody',
-                '<tr><td colspan="7" class="empty-table">Tidak ada transaksi completed pada periode ini.</td></tr>'
-            );
+        if (completed.length === 0) {
+            setHTML('transactionTableBody',
+                '<tr><td colspan="7" class="empty-table">Tidak ada transaksi completed pada periode ini.</td></tr>');
             setText('transactionCount', 'Menampilkan 0 transaksi');
             return;
         }
@@ -305,11 +264,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <td class="product-name-cell">${escapeHTML(item.id)}</td>
                     <td>${formatDate(item.date)}</td>
                     <td>${escapeHTML(item.product)}</td>
-                    <td>
-                        <span class="platform-pill ${platformClass}">
-                            ${escapeHTML(item.platform)}
-                        </span>
-                    </td>
+                    <td><span class="platform-pill ${platformClass}">${escapeHTML(item.platform)}</span></td>
                     <td>${numberFormat(item.quantity)}</td>
                     <td>${rupiah(item.total)}</td>
                     <td><span class="status-completed">Completed</span></td>
@@ -317,12 +272,11 @@ document.addEventListener('DOMContentLoaded', function () {
             `;
         }).join(''));
 
-        setText('transactionCount', 'Menampilkan ' + totalData + ' transaksi');
+        setText('transactionCount', 'Menampilkan ' + completed.length + ' transaksi');
     }
 
     async function updateReport() {
         if (isLoading) return;
-
         isLoading = true;
 
         const applyButton = document.getElementById('applyFilter');
@@ -354,222 +308,27 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // CSV EXPORT (hanya transaksi completed)
-    function exportCSV() {
-        if (completedTransactions.length === 0) {
-            alert('Tidak ada transaksi completed untuk diekspor.');
-            return;
-        }
+    /* ---------- EXPORT CSV / EXCEL (per item produk) ---------- */
 
-        const headers = [
-            'ID Transaksi',
-            'Tanggal',
-            'Produk',
-            'Platform',
-            'Jumlah',
-            'Total',
-            'Status'
-        ];
+    const EXPORT_HEADERS = ['ID Transaksi', 'Tanggal', 'Platform', 'Produk', 'Jumlah', 'Subtotal', 'Status'];
 
-        const rows = completedTransactions.map(function (item) {
-            return [
-                item.id,
-                item.date,
-                item.product,
-                item.platform,
-                item.quantity,
-                item.total,
-                item.status
-            ];
-        });
+    function exportRows(list) {
+        const rows = [];
 
-        const csvContent = [headers, ...rows]
-            .map(function (row) {
-                return row.map(function (value) {
-                    return '"' + String(value).replace(/"/g, '""') + '"';
-                }).join(',');
-            })
-            .join('\r\n');
-
-        const blob = new Blob(['\uFEFF' + csvContent], {
-            type: 'text/csv;charset=utf-8;'
-        });
-
-        downloadBlob(blob, getFileName('csv'));
-    }
-
-    // EXCEL EXPORT (.xls yang dapat dibuka Microsoft Excel)
-    function exportExcel() {
-        if (completedTransactions.length === 0) {
-            alert('Tidak ada transaksi completed untuk diekspor.');
-            return;
-        }
-
-        const rows = completedTransactions.map(function (item) {
-            return `
-                <tr>
-                    <td>${escapeHTML(item.id)}</td>
-                    <td>${escapeHTML(item.date)}</td>
-                    <td>${escapeHTML(item.product)}</td>
-                    <td>${escapeHTML(item.platform)}</td>
-                    <td>${item.quantity}</td>
-                    <td>${item.total}</td>
-                    <td>${escapeHTML(item.status)}</td>
-                </tr>
-            `;
-        }).join('');
-
-        const html = `
-            <html>
-            <head>
-                <meta charset="UTF-8">
-            </head>
-            <body>
-                <h2>Laporan Penjualan REBANT BOMS</h2>
-                <p>Periode: ${escapeHTML(startDateInput.value)} sampai ${escapeHTML(endDateInput.value)}</p>
-                <p>GMV (transaksi completed): ${sumTotal(completedTransactions)}</p>
-                <table border="1">
-                    <thead>
-                        <tr>
-                            <th>ID Transaksi</th>
-                            <th>Tanggal</th>
-                            <th>Produk</th>
-                            <th>Platform</th>
-                            <th>Jumlah</th>
-                            <th>Total</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>${rows}</tbody>
-                </table>
-            </body>
-            </html>
-        `;
-
-        const blob = new Blob([html], {
-            type: 'application/vnd.ms-excel;charset=utf-8;'
-        });
-
-        downloadBlob(blob, getFileName('xls'));
-    }
-
-    // PDF EXPORT (tampilan cetak browser, pilih Save as PDF)
-    function exportPDF() {
-        if (allTransactions.length === 0) {
-            alert('Tidak ada transaksi untuk diekspor.');
-            return;
-        }
-
-        buildPrintReport(allTransactions, completedTransactions);
-        window.print();
-    }
-
-    function getFileName(extension) {
-        return 'laporan-penjualan-' +
-            startDateInput.value + '-sampai-' +
-            endDateInput.value + '.' + extension;
-    }
-
-    function buildPrintReport(data, completed) {
-        const revenue = sumTotal(data);
-        const gmv = sumTotal(completed);
-        const units = data.reduce(function (s, i) { return s + i.quantity; }, 0);
-        const average = data.length ? revenue / data.length : 0;
-
-        const daily = {};
-        const platforms = {};
-        const products = {};
-
-        data.forEach(function (t) {
-            daily[t.date] = (daily[t.date] || 0) + t.total;
-
-            (t.items || []).forEach(function (it) {
-                products[it.name] = products[it.name] || { q: 0, r: 0 };
-                products[it.name].q += it.quantity;
-                products[it.name].r += it.total;
+        list.forEach(function (t) {
+            itemsOf(t).forEach(function (it) {
+                rows.push([
+                    t.id, t.date, t.platform, it.name,
+                    it.quantity, it.total, t.status || 'Completed'
+                ]);
             });
         });
 
-        // Platform dihitung dari transaksi completed saja (sama dengan grafik di layar)
-        completed.forEach(function (t) {
-            const name = t.platform || '-';
-            platforms[name] = (platforms[name] || 0) + t.total;
-        });
+        return rows;
+    }
 
-        const maxDaily = Math.max(...Object.values(daily), 1);
-        const platformTotal = Math.max(
-            Object.values(platforms).reduce(function (a, b) { return a + b; }, 0),
-            1
-        );
-
-        const dailyRows = Object.keys(daily).sort().map(function (d) {
-            return `<tr><td style="width:90px">${formatDate(d)}</td>
-                <td><div class="pr-bar"><i style="width:${Math.max(daily[d] / maxDaily * 100, 2)}%"></i></div></td>
-                <td class="r" style="width:100px">${rupiah(daily[d])}</td></tr>`;
-        }).join('');
-
-        const platformRows = Object.keys(platforms).length
-            ? Object.keys(platforms).map(function (p) {
-                const pct = platforms[p] / platformTotal * 100;
-                return `<tr><td style="width:90px">${escapeHTML(p)}</td>
-                    <td><div class="pr-bar"><i class="${platformKey(p) === 'tiktok' ? 'tiktok' : ''}" style="width:${pct}%"></i></div></td>
-                    <td class="r" style="width:100px">${rupiah(platforms[p])}</td>
-                    <td class="r" style="width:45px">${pct.toFixed(1)}%</td></tr>`;
-            }).join('')
-            : '<tr><td colspan="4">Belum ada data platform dari transaksi completed.</td></tr>';
-
-        const productRows = Object.entries(products)
-            .sort(function (a, b) { return b[1].q - a[1].q; })
-            .map(function ([name, v], i) {
-                return `<tr><td style="width:35px">${i + 1}</td><td>${escapeHTML(name)}</td>
-                    <td class="r">${numberFormat(v.q)}</td><td class="r">${rupiah(v.r)}</td></tr>`;
-            }).join('');
-
-        const trxRows = completed.length
-            ? completed.map(function (t) {
-                return `<tr><td>${escapeHTML(t.id)}</td><td>${formatDate(t.date)}</td>
-                    <td>${escapeHTML(t.product)}</td><td>${escapeHTML(t.platform)}</td>
-                    <td class="r">${numberFormat(t.quantity)}</td><td class="r">${rupiah(t.total)}</td>
-                    <td>${escapeHTML(t.status)}</td></tr>`;
-            }).join('')
-            : '<tr><td colspan="7">Tidak ada transaksi completed pada periode ini.</td></tr>';
-
-        const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-
-        setHTML('printReport', `
-            <div class="pr-head">
-                <div class="pr-brand">REBANT BOMS<small>Business Operation Management System</small></div>
-                <div class="pr-title">LAPORAN PENJUALAN
-                    <small>Periode ${formatDate(startDateInput.value)} – ${formatDate(endDateInput.value)}</small></div>
-            </div>
-
-            <h2>1. Ringkasan</h2>
-            <div class="pr-summary">
-                <div class="pr-card"><span>Total Omzet (Completed)</span><strong>${rupiah(gmv)}</strong></div>
-                <div class="pr-card"><span>GMV</span><strong>${rupiah(revenue)}</strong></div>
-                <div class="pr-card"><span>Produk Terjual</span><strong>${numberFormat(units)} unit</strong></div>
-                <div class="pr-card"><span>Total Transaksi</span><strong>${numberFormat(data.length)}</strong></div>
-                <div class="pr-card"><span>Rata-rata Transaksi</span><strong>${rupiah(average)}</strong></div>
-            </div>
-
-            <h2>2. Tren Penjualan Harian</h2>
-            <table class="pr-table"><thead><tr><th>Tanggal</th><th>Omzet</th><th class="r">Nilai</th></tr></thead>
-                <tbody>${dailyRows}</tbody></table>
-
-            <h2>3. Performa Platform (Completed)</h2>
-            <table class="pr-table"><thead><tr><th>Platform</th><th>Kontribusi</th><th class="r">GMV</th><th class="r">%</th></tr></thead>
-                <tbody>${platformRows}</tbody></table>
-
-            <h2>4. Performa Produk</h2>
-            <table class="pr-table"><thead><tr><th>No</th><th>Nama Produk</th><th class="r">Unit</th><th class="r">Omzet</th></tr></thead>
-                <tbody>${productRows}</tbody></table>
-
-            <h2>5. Riwayat Transaksi (Completed)</h2>
-            <table class="pr-table"><thead><tr><th>ID</th><th>Tanggal</th><th>Produk</th><th>Platform</th><th class="r">Qty</th><th class="r">Total</th><th>Status</th></tr></thead>
-                <tbody>${trxRows}</tbody></table>
-
-            <div class="pr-sign">Malang, ${today}<br>Dicetak oleh,<br><br><br><br><strong>Business Owner</strong></div>
-        `);
+    function getFileName(extension) {
+        return 'laporan-penjualan-' + startDateInput.value + '-sampai-' + endDateInput.value + '.' + extension;
     }
 
     function downloadBlob(blob, fileName) {
@@ -586,17 +345,209 @@ document.addEventListener('DOMContentLoaded', function () {
         URL.revokeObjectURL(url);
     }
 
-    // EVENT
-    const applyButtonEl = document.getElementById('applyFilter');
-    const csvButtonEl = document.getElementById('exportCsv');
-    const excelButtonEl = document.getElementById('exportExcel');
-    const pdfButtonEl = document.getElementById('exportPdf');
+    function exportCSV() {
+        if (completedTransactions.length === 0) {
+            alert('Tidak ada transaksi completed untuk diekspor.');
+            return;
+        }
 
-    if (applyButtonEl) applyButtonEl.addEventListener('click', updateReport);
-    if (csvButtonEl) csvButtonEl.addEventListener('click', exportCSV);
-    if (excelButtonEl) excelButtonEl.addEventListener('click', exportExcel);
-    if (pdfButtonEl) pdfButtonEl.addEventListener('click', exportPDF);
+        const csv = [EXPORT_HEADERS, ...exportRows(completedTransactions)]
+            .map(function (row) {
+                return row.map(function (v) {
+                    return '"' + String(v).replace(/"/g, '""') + '"';
+                }).join(',');
+            })
+            .join('\r\n');
 
-    // INITIAL RENDER
+        downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }), getFileName('csv'));
+    }
+
+    function exportExcel() {
+        if (completedTransactions.length === 0) {
+            alert('Tidak ada transaksi completed untuk diekspor.');
+            return;
+        }
+
+        const head = '<tr>' + EXPORT_HEADERS.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>';
+
+        const body = exportRows(completedTransactions).map(function (r) {
+            return '<tr>' + r.map(function (v) { return '<td>' + escapeHTML(v) + '</td>'; }).join('') + '</tr>';
+        }).join('');
+
+        const html = `
+            <html><head><meta charset="UTF-8"></head><body>
+                <h2>Laporan Penjualan REBANT BOMS</h2>
+                <p>Periode: ${escapeHTML(startDateInput.value)} sampai ${escapeHTML(endDateInput.value)}</p>
+                <p>Total omzet (completed): ${sumTotal(completedTransactions)}</p>
+                <table border="1"><thead>${head}</thead><tbody>${body}</tbody></table>
+            </body></html>
+        `;
+
+        downloadBlob(
+            new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }),
+            getFileName('xls')
+        );
+    }
+
+    /* ---------- PDF: dicetak lewat iframe dengan CSS sendiri ---------- */
+
+    const PRINT_CSS = `
+        @page { size: A4 portrait; margin: 15mm; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        body { font-family: Arial, sans-serif; font-size: 10px; color: #242722; margin: 0; }
+        .head { border-bottom: 2px solid #242722; padding-bottom: 8px; margin-bottom: 14px; }
+        .head table { width: 100%; border-collapse: collapse; }
+        .brand { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
+        .brand small { display: block; font-size: 9px; font-weight: 400; color: #666; letter-spacing: 0; }
+        .title { text-align: right; font-size: 13px; font-weight: 700; }
+        .title small { display: block; font-size: 9px; font-weight: 400; color: #666; }
+        h2 { font-size: 11px; margin: 16px 0 6px; border-bottom: 1px solid #BDBDBD; padding-bottom: 3px; }
+        .cards { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 0 -6px; }
+        .cards td { border: 1px solid #BDBDBD; padding: 8px; width: 20%; vertical-align: top; }
+        .cards span { display: block; font-size: 8px; color: #666; }
+        .cards strong { display: block; font-size: 12px; margin-top: 3px; }
+        table.grid { width: 100%; border-collapse: collapse; }
+        table.grid th { background: #EDEDED; text-align: left; padding: 5px 6px; font-size: 9px;
+                        border-top: 1px solid #BDBDBD; border-bottom: 1px solid #BDBDBD; }
+        table.grid td { padding: 4px 6px; border-bottom: 1px solid #E0E0E0; vertical-align: middle; }
+        table.grid thead { display: table-header-group; }
+        table.grid tr { page-break-inside: avoid; }
+        .r { text-align: right; }
+        .bar { background: #F0F0F0; height: 10px; width: 100%; }
+        .bar i { display: block; height: 10px; background: #8C8C8C; }
+        .bar i.tiktok { background: #BDBDBD; }
+        .empty { color: #666; padding: 6px 0; }
+        .sign { margin: 28px 0 0 auto; width: 200px; text-align: center; page-break-inside: avoid; }
+    `;
+
+    function buildPrintHtml(data, completed) {
+        const revenue = sumTotal(data);
+        const gmv = sumTotal(completed);
+        const units = data.reduce(function (s, i) { return s + Number(i.quantity || 0); }, 0);
+        const average = data.length ? revenue / data.length : 0;
+
+        // Tren harian
+        const daily = {};
+        data.forEach(function (t) {
+            daily[t.date] = (daily[t.date] || 0) + Number(t.total || 0);
+        });
+        const dailyKeys = Object.keys(daily).sort();
+        const maxDaily = Math.max(...Object.values(daily), 1);
+
+        const dailyHtml = dailyKeys.length
+            ? `<table class="grid"><thead><tr><th style="width:90px">Tanggal</th><th>Omzet</th><th class="r" style="width:100px">Nilai</th></tr></thead><tbody>` +
+              dailyKeys.map(function (d) {
+                  const w = Math.max(daily[d] / maxDaily * 100, 2);
+                  return `<tr><td>${formatDate(d)}</td>
+                      <td><div class="bar"><i style="width:${w}%"></i></div></td>
+                      <td class="r">${rupiah(daily[d])}</td></tr>`;
+              }).join('') + `</tbody></table>`
+            : `<div class="empty">Tidak ada data penjualan pada periode ini.</div>`;
+
+        // Platform (completed)
+        const platforms = platformTotals(completed);
+        const platformTotal = Math.max(platforms.reduce(function (s, e) { return s + e.total; }, 0), 1);
+
+        const platformHtml = platforms.length
+            ? `<table class="grid"><thead><tr><th style="width:90px">Platform</th><th>Kontribusi</th><th class="r" style="width:100px">Omzet</th><th class="r" style="width:45px">%</th></tr></thead><tbody>` +
+              platforms.map(function (p) {
+                  const pct = p.total / platformTotal * 100;
+                  const cls = platformKey(p.name) === 'tiktok' ? 'tiktok' : '';
+                  return `<tr><td>${escapeHTML(p.name)}</td>
+                      <td><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></td>
+                      <td class="r">${rupiah(p.total)}</td>
+                      <td class="r">${pct.toFixed(1)}%</td></tr>`;
+              }).join('') + `</tbody></table>`
+            : `<div class="empty">Belum ada data platform dari transaksi completed.</div>`;
+
+        // Produk
+        const products = productTotals(data);
+
+        const productHtml = products.length
+            ? `<table class="grid"><thead><tr><th style="width:35px">No</th><th>Nama Produk</th><th class="r" style="width:70px">Unit</th><th class="r" style="width:100px">Omzet</th></tr></thead><tbody>` +
+              products.map(function (p, i) {
+                  return `<tr><td>${i + 1}</td><td>${escapeHTML(p.name)}</td>
+                      <td class="r">${numberFormat(p.quantity)}</td><td class="r">${rupiah(p.revenue)}</td></tr>`;
+              }).join('') + `</tbody></table>`
+            : `<div class="empty">Tidak ada data produk pada periode ini.</div>`;
+
+        // Riwayat transaksi (completed)
+        const trxHtml = completed.length
+            ? `<table class="grid"><thead><tr><th style="width:80px">ID</th><th style="width:65px">Tanggal</th><th>Produk</th><th style="width:60px">Platform</th><th class="r" style="width:35px">Qty</th><th class="r" style="width:90px">Total</th></tr></thead><tbody>` +
+              completed.map(function (t) {
+                  return `<tr><td>${escapeHTML(t.id)}</td><td>${formatDate(t.date)}</td>
+                      <td>${escapeHTML(t.product)}</td><td>${escapeHTML(t.platform)}</td>
+                      <td class="r">${numberFormat(t.quantity)}</td><td class="r">${rupiah(t.total)}</td></tr>`;
+              }).join('') + `</tbody></table>`
+            : `<div class="empty">Tidak ada transaksi completed pada periode ini.</div>`;
+
+        const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+        return `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
+            <title>Laporan Penjualan ${escapeHTML(startDateInput.value)} - ${escapeHTML(endDateInput.value)}</title>
+            <style>${PRINT_CSS}</style></head><body>
+
+            <div class="head"><table><tr>
+                <td><div class="brand">REBANT BOMS<small>Business Operation Management System</small></div></td>
+                <td><div class="title">LAPORAN PENJUALAN
+                    <small>Periode ${formatDate(startDateInput.value)} – ${formatDate(endDateInput.value)}</small></div></td>
+            </tr></table></div>
+
+            <h2 style="margin-top:0">1. Ringkasan</h2>
+            <table class="cards"><tr>
+                <td><span>Omzet Completed</span><strong>${rupiah(gmv)}</strong></td>
+                <td><span>Omzet Semua Status</span><strong>${rupiah(revenue)}</strong></td>
+                <td><span>Produk Terjual</span><strong>${numberFormat(units)} unit</strong></td>
+                <td><span>Total Transaksi</span><strong>${numberFormat(data.length)}</strong></td>
+                <td><span>Rata-rata Transaksi</span><strong>${rupiah(average)}</strong></td>
+            </tr></table>
+
+            <h2>2. Tren Penjualan Harian</h2>${dailyHtml}
+            <h2>3. Performa Platform (Completed)</h2>${platformHtml}
+            <h2>4. Performa Produk</h2>${productHtml}
+            <h2>5. Riwayat Transaksi (Completed)</h2>${trxHtml}
+
+            <div class="sign">Malang, ${today}<br>Dicetak oleh,<br><br><br><br><strong>Business Owner</strong></div>
+            </body></html>`;
+    }
+
+    function exportPDF() {
+        if (allTransactions.length === 0) {
+            alert('Tidak ada transaksi untuk diekspor.');
+            return;
+        }
+
+        const old = document.getElementById('printFrame');
+        if (old) old.remove();
+
+        const frame = document.createElement('iframe');
+        frame.id = 'printFrame';
+        frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        document.body.appendChild(frame);
+
+        const doc = frame.contentWindow.document;
+        doc.open();
+        doc.write(buildPrintHtml(allTransactions, completedTransactions));
+        doc.close();
+
+        // Beri waktu render sebelum dialog cetak dibuka
+        setTimeout(function () {
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        }, 300);
+    }
+
+    /* ---------- EVENT ---------- */
+
+    const bind = function (id, handler) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', handler);
+    };
+
+    bind('applyFilter', updateReport);
+    bind('exportCsv', exportCSV);
+    bind('exportExcel', exportExcel);
+    bind('exportPdf', exportPDF);
+
     updateReport();
 });
