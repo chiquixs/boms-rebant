@@ -10,6 +10,7 @@
 
     @vite([
         'resources/css/admin.css',
+        'resources/js/ui-effects.js',
         'resources/css/owner.css',
         'resources/css/owner-dashboard.css'
     ])
@@ -135,16 +136,7 @@
 
             <div class="owner-topbar-actions">
 
-                <div class="owner-search">
-                    <svg width="17" height="17" viewBox="0 0 24 24"
-                         fill="none" stroke="currentColor" stroke-width="1.8"
-                         stroke-linecap="round">
-                        <circle cx="11" cy="11" r="7"/>
-                        <path d="m20 20-4-4"/>
-                    </svg>
 
-                    <input type="text" placeholder="Search anything...">
-                </div>
 
                 <button type="button" class="notification-button"
                         aria-label="Notifications">

@@ -540,6 +540,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function showToast(type, message) {
         if (!message) return;
+        window.appToast(type, message);
+        
         const toast = document.createElement('div');
         toast.className = 'toast ' + type;
         toast.innerHTML =

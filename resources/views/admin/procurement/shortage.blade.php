@@ -673,12 +673,8 @@
         let toastTimer = null;
 
         function toast(message) {
-            els.toast.textContent = message;
-            els.toast.classList.add('show');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(function() {
-                els.toast.classList.remove('show');
-            }, MS_CONFIG.toastDuration);
+            const isError = /gagal|tidak|belum|error/i.test(message);
+            window.appToast(isError ? 'error' : 'success', message);
         }
 
         function findRow(id) {

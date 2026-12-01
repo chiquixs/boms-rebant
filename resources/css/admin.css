@@ -915,3 +915,297 @@ body::after {
     box-shadow:
         0 12px 32px rgba(37, 40, 35, 0.07);
 }
+
+/* =========================================================
+   UI EFFECTS: TOAST, SKELETON, STAGGER, BAR GROW
+========================================================= */
+
+/* ---------- TOAST ---------- */
+
+#uiToastStack {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    width: min(360px, calc(100vw - 32px));
+
+    pointer-events: none;
+}
+
+.ui-toast {
+    --c: var(--green-dark);
+    --c-bg: var(--green-light);
+
+    position: relative;
+    overflow: hidden;
+    pointer-events: auto;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 14px 40px 18px 14px;
+
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--c);
+    border-radius: 12px;
+
+    box-shadow: 0 10px 30px rgba(37, 40, 35, 0.14);
+
+    animation: ui-toast-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ui-toast--error {
+    --c: #C0392B;
+    --c-bg: #FDECEA;
+}
+
+.ui-toast--info {
+    --c: #B58A12;
+    --c-bg: var(--yellow-light);
+}
+
+.ui-toast.is-leaving {
+    animation: ui-toast-out 0.28s ease forwards;
+}
+
+.ui-toast__icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+    background: var(--c-bg);
+    color: var(--c);
+}
+
+.ui-toast--success .ui-toast__icon path,
+.ui-toast--error .ui-toast__icon path {
+    stroke-dasharray: 30;
+    stroke-dashoffset: 30;
+    animation: ui-toast-draw 0.4s 0.25s ease forwards;
+}
+
+.ui-toast__body {
+    min-width: 0;
+}
+
+.ui-toast__body strong {
+    display: block;
+
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.ui-toast__body p {
+    margin-top: 2px;
+
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-muted);
+
+    overflow-wrap: anywhere;
+}
+
+.ui-toast__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+
+    width: 26px;
+    height: 26px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+
+    color: var(--text-muted);
+    font-size: 18px;
+    line-height: 1;
+
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.ui-toast__close:hover {
+    background: var(--green-light);
+    color: var(--green-dark);
+    transform: rotate(90deg);
+}
+
+.ui-toast__close:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+.ui-toast__bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    height: 3px;
+
+    background: var(--c);
+    opacity: 0.55;
+
+    transform-origin: left center;
+    animation: ui-toast-bar var(--dur, 4s) linear forwards;
+}
+
+.ui-toast:hover .ui-toast__bar {
+    animation-play-state: paused;
+}
+
+@keyframes ui-toast-in {
+    from { opacity: 0; transform: translateX(40px) scale(0.96); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes ui-toast-out {
+    to { opacity: 0; transform: translateX(40px) scale(0.96); }
+}
+
+@keyframes ui-toast-bar {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
+}
+
+@keyframes ui-toast-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 600px) {
+    #uiToastStack {
+        top: 12px;
+        right: 16px;
+        left: 16px;
+        width: auto;
+    }
+}
+
+
+/* ---------- SKELETON: menggantikan tulisan "Memuat…" ---------- */
+
+.ui-sk-text {
+    display: inline-block;
+    min-width: 90px;
+
+    border-radius: 6px;
+
+    background: linear-gradient(90deg, #F0F1EE 25%, #E3E6DF 50%, #F0F1EE 75%);
+    background-size: 200% 100%;
+
+    color: transparent !important;
+    user-select: none;
+
+    animation: ui-shimmer 1.2s ease-in-out infinite;
+}
+
+td.ui-sk-text {
+    display: table-cell;
+    min-width: 0;
+
+    background: none;
+    animation: none;
+
+    text-align: center;
+}
+
+td.ui-sk-text::before {
+    content: '' !important;
+
+    display: block;
+
+    width: min(340px, 70%);
+    height: 14px;
+
+    margin: 6px auto;
+
+    border-radius: 7px;
+
+    background: linear-gradient(90deg, #F0F1EE 25%, #E3E6DF 50%, #F0F1EE 75%);
+    background-size: 200% 100%;
+
+    animation: ui-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes ui-shimmer {
+    from { background-position: 200% 0; }
+    to   { background-position: -200% 0; }
+}
+
+
+/* ---------- BARIS TABEL MUNCUL BERTAHAP ---------- */
+
+tbody tr {
+    animation: ui-row-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+tbody tr:nth-child(1)  { animation-delay: 0ms; }
+tbody tr:nth-child(2)  { animation-delay: 35ms; }
+tbody tr:nth-child(3)  { animation-delay: 70ms; }
+tbody tr:nth-child(4)  { animation-delay: 105ms; }
+tbody tr:nth-child(5)  { animation-delay: 140ms; }
+tbody tr:nth-child(6)  { animation-delay: 175ms; }
+tbody tr:nth-child(7)  { animation-delay: 210ms; }
+tbody tr:nth-child(8)  { animation-delay: 245ms; }
+tbody tr:nth-child(9)  { animation-delay: 280ms; }
+tbody tr:nth-child(10) { animation-delay: 315ms; }
+tbody tr:nth-child(11) { animation-delay: 350ms; }
+tbody tr:nth-child(12) { animation-delay: 385ms; }
+tbody tr:nth-child(n+13) { animation-delay: 420ms; }
+
+@keyframes ui-row-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+}
+
+
+/* ---------- PROGRESS BAR TERISI ---------- */
+
+:is(.pd-bar span, .owner-product-progress span, .platform-progress-fill, .ui-bar-grow) {
+    transform-origin: left center;
+
+    animation: ui-bar-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+}
+
+@keyframes ui-bar-grow {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+}
+
+
+/* ---------- REDUCED MOTION ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ui-toast,
+    .ui-toast.is-leaving,
+    .ui-toast__bar,
+    .ui-toast__icon path,
+    .ui-sk-text,
+    td.ui-sk-text::before,
+    tbody tr,
+    :is(.pd-bar span, .owner-product-progress span, .platform-progress-fill, .ui-bar-grow) {
+        animation: none !important;
+    }
+
+    .ui-toast__icon path {
+        stroke-dashoffset: 0 !important;
+    }
+}

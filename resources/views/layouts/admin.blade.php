@@ -10,6 +10,7 @@
 
     @vite([
         'resources/css/admin.css',
+        'resources/js/ui-effects.js',
         'resources/css/orders.css',
         'resources/css/order-detail.css',
         'resources/css/products.css',
@@ -25,6 +26,7 @@
         'resources/css/dashboard.css',
         'resources/css/owner.css',
         'resources/css/owner-dashboard.css'
+
     ])
 
     @stack('styles')
