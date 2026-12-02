@@ -6,80 +6,112 @@ use App\Http\Controllers\Controller;
 use App\Models\OrderItemAllocation;
 use App\Models\Product;
 use App\Models\ProductionRequest;
+use App\Support\BomsCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 class StockPlanningController extends Controller
 {
+    public function page()
+    {
+        return view('produksi.planning.index', [
+            'initialProducts' => $this->productRows(),
+            'initialRequests' => $this->requestRows(),
+        ]);
+    }
+
     // products + product_groups + categories.
     // Hanya varian aktif dari grup MTS yang relevan untuk halaman ini.
     public function products()
     {
-        $products = Product::with(['group.category'])
-            ->where('is_active', true)
-            ->whereHas('group', fn ($q) => $q->where('is_active', true)->where('production_method', 'MTS'))
-            ->get();
-
-        $reservedByProduct = $this->reservedStockByProductIds($products->pluck('id'));
-
-        $payload = $products->map(function (Product $p) use ($reservedByProduct): array {
-            $currentStock = (float) $p->current_stock;
-            $reservedStock = (float) ($reservedByProduct[$p->id] ?? 0);
-            $availableStock = max(0, $currentStock - $reservedStock);
-
-            return [
-                'id' => $p->id,
-                'group_id' => $p->group_id,
-                'group' => [
-                    'id' => $p->group->id,
-                    'name' => $p->group->name,
-                    'image_path' => $p->group->image_url,
-                    'category' => $p->group->category ? [
-                        'id' => $p->group->category->id,
-                        'name' => $p->group->category->name,
-                    ] : null,
-                ],
-                'variant_name' => $p->variant_name,
-                'sku' => $p->sku,
-                'current_stock' => $currentStock,
-                'reserved_stock' => $reservedStock,
-                'available_stock' => $availableStock,
-                'min_stock' => $p->min_stock !== null ? (float) $p->min_stock : 0,
-                'target_stock' => $p->target_stock !== null ? (float) $p->target_stock : 0,
-                'image_path' => $p->image_url,
-                'is_active' => $p->is_active,
-            ];
-        });
-
-        return response()->json($payload);
+        return response()->json($this->productRows());
     }
 
     // Request pengisian stok MTS (RESTOCK) yang masih aktif (WAITING / IN_PROCESS).
     public function requests()
     {
-        $requests = ProductionRequest::withSum('logs as logged_qty_produced', 'qty_produced')
-            ->where('source', ProductionRequest::SOURCE_RESTOCK)
-            ->whereIn('status', [
-                ProductionRequest::STATUS_WAITING,
-                ProductionRequest::STATUS_IN_PROCESS,
-            ])
-            ->whereHas('product', fn ($q) => $q
-                ->where('is_active', true)
-                ->whereHas('group', fn ($g) => $g
-                    ->where('is_active', true)
-                    ->where('production_method', 'MTS')))
-            ->get()
-            ->map(fn (ProductionRequest $r): array => [
-                'id' => $r->id,
-                'product_id' => $r->product_id,
-                'request_no' => $r->request_no,
-                'source' => $r->source,
-                'qty_requested' => $r->qty_requested,
-                'qty_produced' => (int) ($r->logged_qty_produced ?? $r->qty_produced ?? 0),
-                'status' => $r->status,
-            ]);
+        return response()->json($this->requestRows());
+    }
 
-        return response()->json($requests);
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function productRows(): array
+    {
+        return BomsCache::remember(
+            [BomsCache::DOMAIN_CATALOG, BomsCache::DOMAIN_ORDERS],
+            'produksi_planning_products',
+            function (): array {
+                $products = Product::with(['group.category'])
+                    ->where('is_active', true)
+                    ->whereHas('group', fn ($q) => $q->where('is_active', true)->where('production_method', 'MTS'))
+                    ->get();
+
+                $reservedByProduct = $this->reservedStockByProductIds($products->pluck('id'));
+
+                return $products->map(function (Product $p) use ($reservedByProduct): array {
+                    $currentStock = (float) $p->current_stock;
+                    $reservedStock = (float) ($reservedByProduct[$p->id] ?? 0);
+                    $availableStock = max(0, $currentStock - $reservedStock);
+
+                    return [
+                        'id' => $p->id,
+                        'group_id' => $p->group_id,
+                        'group' => [
+                            'id' => $p->group->id,
+                            'name' => $p->group->name,
+                            'image_path' => $p->group->image_url,
+                            'category' => $p->group->category ? [
+                                'id' => $p->group->category->id,
+                                'name' => $p->group->category->name,
+                            ] : null,
+                        ],
+                        'variant_name' => $p->variant_name,
+                        'sku' => $p->sku,
+                        'current_stock' => $currentStock,
+                        'reserved_stock' => $reservedStock,
+                        'available_stock' => $availableStock,
+                        'min_stock' => $p->min_stock !== null ? (float) $p->min_stock : 0,
+                        'target_stock' => $p->target_stock !== null ? (float) $p->target_stock : 0,
+                        'image_path' => $p->image_url,
+                        'is_active' => $p->is_active,
+                    ];
+                })->all();
+            }
+        );
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function requestRows(): array
+    {
+        return BomsCache::remember(
+            [BomsCache::DOMAIN_PRODUCTION, BomsCache::DOMAIN_CATALOG],
+            'produksi_planning_requests',
+            fn (): array => ProductionRequest::withSum('logs as logged_qty_produced', 'qty_produced')
+                ->where('source', ProductionRequest::SOURCE_RESTOCK)
+                ->whereIn('status', [
+                    ProductionRequest::STATUS_WAITING,
+                    ProductionRequest::STATUS_IN_PROCESS,
+                ])
+                ->whereHas('product', fn ($q) => $q
+                    ->where('is_active', true)
+                    ->whereHas('group', fn ($g) => $g
+                        ->where('is_active', true)
+                        ->where('production_method', 'MTS')))
+                ->get()
+                ->map(fn (ProductionRequest $r): array => [
+                    'id' => $r->id,
+                    'product_id' => $r->product_id,
+                    'request_no' => $r->request_no,
+                    'source' => $r->source,
+                    'qty_requested' => $r->qty_requested,
+                    'qty_produced' => (int) ($r->logged_qty_produced ?? $r->qty_produced ?? 0),
+                    'status' => $r->status,
+                ])
+                ->all()
+        );
     }
 
     public function store(Request $request)

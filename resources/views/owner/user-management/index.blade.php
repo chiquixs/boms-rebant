@@ -312,7 +312,8 @@
             dataUrl: "{{ route('owner.user-management.data') }}",
             storeUrl: "{{ route('owner.user-management.store') }}",
             updateUrlTemplate: "{{ route('owner.user-management.update', ['user' => '__ID__']) }}",
-            deleteUrlTemplate: "{{ route('owner.user-management.destroy', ['user' => '__ID__']) }}"
+            deleteUrlTemplate: "{{ route('owner.user-management.destroy', ['user' => '__ID__']) }}",
+            initialData: @json($initialData ?? null)
         };
     </script>
     @vite('resources/js/owner-user-management.js')

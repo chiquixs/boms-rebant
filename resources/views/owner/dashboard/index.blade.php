@@ -706,7 +706,13 @@
         }
 
 
-        load(svg.dataset.start, svg.dataset.end);
+        const INITIAL_CHART_DATA = @json($initialChartData ?? null);
+
+        if (INITIAL_CHART_DATA && Array.isArray(INITIAL_CHART_DATA.series)) {
+            render(INITIAL_CHART_DATA);
+        } else {
+            load(svg.dataset.start, svg.dataset.end);
+        }
         // ---------- DATE FILTER POPOVER ----------
         const dateBtn = document.getElementById('ownerDateFilterBtn');
         const datePopover = document.getElementById('ownerDateFilterPopover');

@@ -3,17 +3,22 @@
 namespace App\Http\Controllers\Produksi;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
-use App\Models\ProductionLog;
-use App\Models\ProductionRequest;
-use App\Models\User;
+use App\Support\BomsCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class ProductionDashboardController extends Controller
 {
     private const LIST_LIMIT = 5;
+
+    public function page()
+    {
+        return view('produksi.dashboard.index', [
+            'initialData' => $this->buildPayload('month'),
+        ]);
+    }
 
     public function data(Request $request)
     {
@@ -21,183 +26,255 @@ class ProductionDashboardController extends Controller
             ? $request->query('period')
             : 'month';
 
-        [$start, $periodLabel] = match ($period) {
-            '7d'    => [now()->subDays(6)->startOfDay(), '7 hari terakhir'],
-            '30d'   => [now()->subDays(29)->startOfDay(), '30 hari terakhir'],
-            default => [now()->startOfMonth(), 'Bulan ini'],
-        };
-
-        $limit = self::LIST_LIMIT;
-
-        // ---------- Ringkasan ----------
-        $activeQueue = ProductionRequest::whereIn('status', ['WAITING', 'IN_PROCESS'])->count();
-        $inProcess   = ProductionRequest::where('status', 'IN_PROCESS')->count();
-
-        $produced = (int) ProductionLog::where('production_date', '>=', $start->toDateString())
-            ->sum('qty_produced');
-
-        $lowStockCount = $this->lowStockQuery()->count();
-
-        // ---------- Antrian prioritas ----------
-        // IN_PROCESS dulu, lalu ORDER sebelum RESTOCK, lalu yang paling lama menunggu
-        $priority = ProductionRequest::with('product.group')
-            ->whereIn('status', ['WAITING', 'IN_PROCESS'])
-            ->orderByRaw("CASE status WHEN 'IN_PROCESS' THEN 0 ELSE 1 END")
-            ->orderByRaw("CASE source WHEN 'ORDER' THEN 0 ELSE 1 END")
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->limit($limit)
-            ->get()
-            ->map(fn ($req) => array_merge($this->productBits($req->product), [
-                'request_no'    => $req->request_no,
-                'source'        => $req->source,
-                'status'        => $req->status,
-                'qty_requested' => (int) $req->qty_requested,
-                'qty_produced'  => (int) $req->qty_produced,
-                'remaining'     => max((int) $req->qty_requested - (int) $req->qty_produced, 0),
-            ]))
-            ->values();
-
-        // ---------- Varian stok rendah (hanya MTS, per varian) ----------
-        // Yang paling parah (rasio stok/minimum terkecil) di atas.
-        // min_stock pasti > 0 di sini karena current_stock >= 0 dan current_stock < min_stock.
-        $lowVariants = $this->lowStockQuery()
-            ->with('group')
-            ->orderByRaw('current_stock::numeric / min_stock')
-            ->orderBy('sku')
-            ->limit($limit)
-            ->get()
-            ->map(fn ($p) => [
-                'product_name'  => $p->group?->name ?? '-',
-                'variant_name'  => $p->variant_name,
-                'sku'           => $p->sku,
-                'current_stock' => (int) $p->current_stock,
-                'min_stock'     => (int) $p->min_stock,
-                'target_stock'  => $p->target_stock !== null ? (int) $p->target_stock : null,
-            ])
-            ->values();
-
-        // ---------- Produksi terbaru ----------
-        $recentLogs = ProductionLog::with(['productionRequest.product.group', 'recorder'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit($limit)
-            ->get();
-
-        $recent = $recentLogs->map(fn ($log) => array_merge(
-            $this->productBits($log->productionRequest?->product),
-            [
-                'id'              => $log->id,
-                'request_no'      => $log->productionRequest?->request_no,
-                'qty_produced'    => (int) $log->qty_produced,
-                'produced_at'     => $this->iso($log->created_at),
-                'production_date' => $log->production_date?->format('Y-m-d'),
-                'recorded_by'     => $log->recorder?->name,
-            ]
-        ))->values();
-
-        // ---------- Aktivitas produksi ----------
-        // Digabung dari 4 kejadian: request dibuat, dimulai, hasil dicatat, selesai
-        $createdReqs = ProductionRequest::with('product.group')
-            ->orderByDesc('created_at')->orderByDesc('id')->limit($limit)->get();
-
-        $startedReqs = ProductionRequest::with('product.group')
-            ->whereNotNull('started_at')->orderByDesc('started_at')->limit($limit)->get();
-
-        $completedReqs = ProductionRequest::with('product.group')
-            ->whereNotNull('completed_at')->orderByDesc('completed_at')->limit($limit)->get();
-
-        $requesterNames = User::whereIn('id', $createdReqs->pluck('requested_by')->filter()->unique())
-            ->pluck('name', 'id');
-
-        $events = collect();
-
-        foreach ($createdReqs as $req) {
-            $events->push($this->activity('created', $req, $req->created_at, $requesterNames[$req->requested_by] ?? null, null));
-        }
-
-        foreach ($startedReqs as $req) {
-            $events->push($this->activity('started', $req, $req->started_at, null, null));
-        }
-
-        foreach ($completedReqs as $req) {
-            $events->push($this->activity('completed', $req, $req->completed_at, null, null));
-        }
-
-        foreach ($recentLogs as $log) {
-            if ($log->productionRequest) {
-                $events->push($this->activity(
-                    'logged',
-                    $log->productionRequest,
-                    $log->created_at,
-                    $log->recorder?->name,
-                    (int) $log->qty_produced
-                ));
-            }
-        }
-
-        $activities = $events
-            ->filter(fn ($e) => $e['ts'] !== null)
-            ->sortByDesc('ts')
-            ->take($limit)
-            ->map(fn ($e) => Arr::except($e, 'ts'))
-            ->values();
-
-        return response()->json([
-            'summary' => [
-                'active_queue'       => $activeQueue,
-                'in_process'         => $inProcess,
-                'produced'           => $produced,
-                'period'             => $period,
-                'period_label'       => $periodLabel,
-                'low_stock_variants' => $lowStockCount,
-            ],
-            'priority_requests'  => $priority,
-            'low_stock_variants' => $lowVariants,
-            'recent_productions' => $recent,
-            'recent_activities'  => $activities,
-        ]);
+        return response()->json($this->buildPayload($period));
     }
 
     /**
-     * Varian aktif dari produk MTS dengan stok di bawah minimum.
-     * Aturan sama dengan Product::getStockStatusAttribute() ("low").
+     * @return array<string, mixed>
      */
-    private function lowStockQuery()
+    private function buildPayload(string $period): array
     {
-        return Product::query()
-            ->where('is_active', true)
-            ->whereNotNull('min_stock')
-            ->whereColumn('current_stock', '<', 'min_stock')
-            ->whereHas('group', fn ($q) => $q
-                ->where('production_method', 'MTS')
-                ->where('is_active', true));
+        return BomsCache::remember(
+            [BomsCache::DOMAIN_PRODUCTION, BomsCache::DOMAIN_CATALOG, BomsCache::DOMAIN_USERS],
+            "produksi_dashboard:{$period}:".now()->toDateString(),
+            function () use ($period): array {
+                [$start, $periodLabel] = match ($period) {
+                    '7d' => [now()->subDays(6)->startOfDay(), '7 hari terakhir'],
+                    '30d' => [now()->subDays(29)->startOfDay(), '30 hari terakhir'],
+                    default => [now()->startOfMonth(), 'Bulan ini'],
+                };
+
+                $limit = self::LIST_LIMIT;
+
+                // ---------- Ringkasan (1 query agregat) ----------
+                $summaryAgg = DB::selectOne('
+                    SELECT
+                        COALESCE((SELECT COUNT(*) FROM production_requests WHERE status IN (?, ?)), 0) AS active_queue,
+                        COALESCE((SELECT COUNT(*) FROM production_requests WHERE status = ?), 0) AS in_process,
+                        COALESCE((SELECT SUM(qty_produced) FROM production_logs WHERE production_date >= ?), 0) AS produced
+                ', ['WAITING', 'IN_PROCESS', 'IN_PROCESS', $start->toDateString()]);
+
+                $activeQueue = (int) ($summaryAgg->active_queue ?? 0);
+                $inProcess = (int) ($summaryAgg->in_process ?? 0);
+                $produced = (int) ($summaryAgg->produced ?? 0);
+
+                // ---------- Varian stok rendah (hanya MTS, per varian; 1 query JOIN) ----------
+                $allLowVariants = DB::table('products as p')
+                    ->join('product_groups as g', 'g.id', '=', 'p.group_id')
+                    ->where('p.is_active', true)
+                    ->whereNotNull('p.min_stock')
+                    ->whereColumn('p.current_stock', '<', 'p.min_stock')
+                    ->where('g.production_method', 'MTS')
+                    ->where('g.is_active', true)
+                    ->orderByRaw('(p.current_stock * 1.0) / p.min_stock')
+                    ->orderBy('p.sku')
+                    ->select([
+                        'g.name as product_name',
+                        'p.variant_name',
+                        'p.sku',
+                        'p.current_stock',
+                        'p.min_stock',
+                        'p.target_stock',
+                    ])
+                    ->get();
+
+                $lowStockCount = $allLowVariants->count();
+
+                $lowVariants = $allLowVariants
+                    ->take($limit)
+                    ->map(fn (object $p): array => [
+                        'product_name' => $p->product_name ?? '-',
+                        'variant_name' => $p->variant_name,
+                        'sku' => $p->sku,
+                        'current_stock' => (int) $p->current_stock,
+                        'min_stock' => (int) $p->min_stock,
+                        'target_stock' => $p->target_stock !== null ? (int) $p->target_stock : null,
+                    ])
+                    ->values()
+                    ->all();
+
+                // ---------- Antrian prioritas (1 query JOIN) ----------
+                $priority = DB::table('production_requests as pr')
+                    ->leftJoin('products as p', 'p.id', '=', 'pr.product_id')
+                    ->leftJoin('product_groups as g', 'g.id', '=', 'p.group_id')
+                    ->whereIn('pr.status', ['WAITING', 'IN_PROCESS'])
+                    ->orderByRaw("CASE pr.status WHEN 'IN_PROCESS' THEN 0 ELSE 1 END")
+                    ->orderByRaw("CASE pr.source WHEN 'ORDER' THEN 0 ELSE 1 END")
+                    ->orderBy('pr.created_at')
+                    ->orderBy('pr.id')
+                    ->limit($limit)
+                    ->select([
+                        'g.name as product_name',
+                        'p.variant_name',
+                        'p.sku',
+                        'pr.request_no',
+                        'pr.source',
+                        'pr.status',
+                        'pr.qty_requested',
+                        'pr.qty_produced',
+                    ])
+                    ->get()
+                    ->map(fn (object $req): array => [
+                        'product_name' => $req->product_name ?? '-',
+                        'variant_name' => $req->variant_name,
+                        'sku' => $req->sku,
+                        'request_no' => $req->request_no,
+                        'source' => $req->source,
+                        'status' => $req->status,
+                        'qty_requested' => (int) $req->qty_requested,
+                        'qty_produced' => (int) $req->qty_produced,
+                        'remaining' => max((int) $req->qty_requested - (int) $req->qty_produced, 0),
+                    ])
+                    ->values()
+                    ->all();
+
+                // ---------- Produksi terbaru (1 query JOIN) ----------
+                $recentLogs = DB::table('production_logs as pl')
+                    ->leftJoin('production_requests as pr', 'pr.id', '=', 'pl.production_request_id')
+                    ->leftJoin('products as p', 'p.id', '=', 'pr.product_id')
+                    ->leftJoin('product_groups as g', 'g.id', '=', 'p.group_id')
+                    ->leftJoin('users as u', 'u.id', '=', 'pl.recorded_by')
+                    ->orderByDesc('pl.created_at')
+                    ->orderByDesc('pl.id')
+                    ->limit($limit)
+                    ->select([
+                        'pl.id',
+                        'pl.qty_produced',
+                        'pl.created_at',
+                        'pl.production_date',
+                        'pr.request_no',
+                        'g.name as product_name',
+                        'p.variant_name',
+                        'p.sku',
+                        'u.name as recorded_by',
+                    ])
+                    ->get();
+
+                $recent = $recentLogs
+                    ->map(fn (object $log): array => [
+                        'product_name' => $log->product_name ?? '-',
+                        'variant_name' => $log->variant_name,
+                        'sku' => $log->sku,
+                        'id' => (int) $log->id,
+                        'request_no' => $log->request_no,
+                        'qty_produced' => (int) $log->qty_produced,
+                        'produced_at' => $this->iso($log->created_at),
+                        'production_date' => $log->production_date ? Carbon::parse($log->production_date)->format('Y-m-d') : null,
+                        'recorded_by' => $log->recorded_by,
+                    ])
+                    ->values()
+                    ->all();
+
+                // ---------- Aktivitas produksi (1 query JOIN) ----------
+                $activityReqs = DB::table('production_requests as pr')
+                    ->leftJoin('products as p', 'p.id', '=', 'pr.product_id')
+                    ->leftJoin('product_groups as g', 'g.id', '=', 'p.group_id')
+                    ->leftJoin('users as u', 'u.id', '=', 'pr.requested_by')
+                    ->where(function ($w) use ($limit): void {
+                        $w->whereIn('pr.id', fn ($q) => $q->select('id')->from('production_requests')->orderByDesc('created_at')->orderByDesc('id')->limit($limit))
+                            ->orWhereIn('pr.id', fn ($q) => $q->select('id')->from('production_requests')->whereNotNull('started_at')->orderByDesc('started_at')->limit($limit))
+                            ->orWhereIn('pr.id', fn ($q) => $q->select('id')->from('production_requests')->whereNotNull('completed_at')->orderByDesc('completed_at')->limit($limit));
+                    })
+                    ->select([
+                        'pr.id',
+                        'pr.request_no',
+                        'pr.created_at',
+                        'pr.started_at',
+                        'pr.completed_at',
+                        'g.name as product_name',
+                        'p.variant_name',
+                        'p.sku',
+                        'u.name as requester_name',
+                    ])
+                    ->get();
+
+                $createdReqs = $activityReqs
+                    ->sortByDesc(fn (object $r): array => [$r->created_at ? Carbon::parse($r->created_at)->timestamp : 0, (int) $r->id])
+                    ->take($limit);
+
+                $startedReqs = $activityReqs
+                    ->whereNotNull('started_at')
+                    ->sortByDesc(fn (object $r): int => Carbon::parse($r->started_at)->timestamp)
+                    ->take($limit);
+
+                $completedReqs = $activityReqs
+                    ->whereNotNull('completed_at')
+                    ->sortByDesc(fn (object $r): int => Carbon::parse($r->completed_at)->timestamp)
+                    ->take($limit);
+
+                $events = collect();
+
+                foreach ($createdReqs as $req) {
+                    $events->push($this->activityRow('created', $req, $req->created_at, $req->requester_name, null));
+                }
+
+                foreach ($startedReqs as $req) {
+                    $events->push($this->activityRow('started', $req, $req->started_at, null, null));
+                }
+
+                foreach ($completedReqs as $req) {
+                    $events->push($this->activityRow('completed', $req, $req->completed_at, null, null));
+                }
+
+                foreach ($recentLogs as $log) {
+                    if ($log->request_no) {
+                        $events->push($this->activityRow(
+                            'logged',
+                            $log,
+                            $log->created_at,
+                            $log->recorded_by,
+                            (int) $log->qty_produced
+                        ));
+                    }
+                }
+
+                $activities = $events
+                    ->filter(fn (array $e): bool => $e['ts'] !== null)
+                    ->sortByDesc('ts')
+                    ->take($limit)
+                    ->map(fn (array $e): array => Arr::except($e, 'ts'))
+                    ->values()
+                    ->all();
+
+                return [
+                    'summary' => [
+                        'active_queue' => $activeQueue,
+                        'in_process' => $inProcess,
+                        'produced' => $produced,
+                        'period' => $period,
+                        'period_label' => $periodLabel,
+                        'low_stock_variants' => $lowStockCount,
+                    ],
+                    'priority_requests' => $priority,
+                    'low_stock_variants' => $lowVariants,
+                    'recent_productions' => $recent,
+                    'recent_activities' => $activities,
+                ];
+            }
+        );
     }
 
-    private function productBits(?Product $product): array
-    {
-        return [
-            'product_name' => $product?->group?->name ?? '-',
-            'variant_name' => $product?->variant_name,
-            'sku'          => $product?->sku,
-        ];
-    }
-
-    private function activity(string $type, ProductionRequest $req, $at, ?string $by, ?int $qty): array
+    /**
+     * @return array<string, mixed>
+     */
+    private function activityRow(string $type, object $row, mixed $at, ?string $by, ?int $qty): array
     {
         $time = $at ? Carbon::parse($at) : null;
 
-        return array_merge($this->productBits($req->product), [
-            'type'       => $type,
-            'request_no' => $req->request_no,
-            'qty'        => $qty,
-            'at'         => $time?->toIso8601String(),
-            'by'         => $by,
-            'ts'         => $time?->timestamp, // hanya untuk pengurutan, dibuang sebelum dikirim
-        ]);
+        return [
+            'product_name' => $row->product_name ?? '-',
+            'variant_name' => $row->variant_name,
+            'sku' => $row->sku,
+            'type' => $type,
+            'request_no' => $row->request_no,
+            'qty' => $qty,
+            'at' => $time?->toIso8601String(),
+            'by' => $by,
+            'ts' => $time?->timestamp,
+        ];
     }
 
-    private function iso($value): ?string
+    private function iso(mixed $value): ?string
     {
         return $value ? Carbon::parse($value)->toIso8601String() : null;
     }

@@ -220,20 +220,14 @@ Route::middleware('auth')->group(function () {
         ->name('produksi.')
         ->group(function () {
 
-            Route::get('/dashboard', function () {
-                return view('produksi.dashboard.index');
-            })->name('dashboard');
+            Route::get('/dashboard', [ProductionDashboardController::class, 'page'])->name('dashboard');
 
-            Route::get('/queue', function () {
-                return view('produksi.queue.index');
-            })->name('queue.index');
+            Route::get('/queue', [ProductionQueueController::class, 'page'])->name('queue.index');
 
             Route::get('/queue/data', [ProductionQueueController::class, 'index'])
                 ->name('queue.data');
 
-            Route::get('/planning', function () {
-                return view('produksi.planning.index');
-            })->name('planning.index');
+            Route::get('/planning', [StockPlanningController::class, 'page'])->name('planning.index');
 
             Route::get('/planning/products', [StockPlanningController::class, 'products'])
                 ->name('planning.products');
@@ -243,10 +237,6 @@ Route::middleware('auth')->group(function () {
 
             Route::post('/planning', [StockPlanningController::class, 'store'])
                 ->name('planning.store');
-
-            Route::get('/history', function () {
-                return view('produksi.history.index');
-            })->name('history.index');
 
             Route::get('/queue/{productionRequest:request_no}/materials', [ProductionQueueController::class, 'materials'])
                 ->name('queue.materials');
@@ -280,10 +270,6 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
             Route::get('/dashboard/data', [OwnerDashboardController::class, 'data'])->name('dashboard.data');
-
-            Route::get('/sales-report', function () {
-                return view('owner.sales-report.index');
-            })->name('sales-report');
 
             Route::get('/activity-log', [OwnerActivityLogController::class, 'index'])
                 ->name('activity-log');

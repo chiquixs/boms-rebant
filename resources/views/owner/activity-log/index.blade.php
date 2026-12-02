@@ -190,7 +190,8 @@
 @push('scripts')
     <script>
         window.activityLogConfig = {
-            dataUrl: "{{ route('owner.activity-log.data') }}"
+            dataUrl: "{{ route('owner.activity-log.data') }}",
+            initialData: @json($initialData ?? null)
         };
     </script>
     @vite('resources/js/owner-activity-log.js')

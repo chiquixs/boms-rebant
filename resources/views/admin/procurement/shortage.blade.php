@@ -1435,6 +1435,18 @@
         // MUAT DATA
         // ==========================================
 
+        function applyLoadedData(rows, materials, supplierMaterials) {
+            // OPEN di atas, lalu laporan terbaru lebih dulu
+            state.rows = rows.slice().sort(function(a, b) {
+                if (a.status !== b.status) return a.status === 'OPEN' ? -1 : (b.status === 'OPEN' ? 1 : 0);
+                return new Date(b.reported_at) - new Date(a.reported_at);
+            });
+            state.materials = materials;
+            state.supplierMaterials = supplierMaterials;
+
+            fillMaterialFilter();
+        }
+
         async function loadData() {
 
             state.loading = true;
@@ -1448,15 +1460,7 @@
                     api.getSupplierMaterials()
                 ]);
 
-                // OPEN di atas, lalu laporan terbaru lebih dulu
-                state.rows = results[0].slice().sort(function(a, b) {
-                    if (a.status !== b.status) return a.status === 'OPEN' ? -1 : (b.status === 'OPEN' ? 1 : 0);
-                    return new Date(b.reported_at) - new Date(a.reported_at);
-                });
-                state.materials = results[1];
-                state.supplierMaterials = results[2];
-
-                fillMaterialFilter();
+                applyLoadedData(results[0], results[1], results[2]);
 
             } catch (error) {
                 state.rows = [];
@@ -1468,7 +1472,21 @@
             render();
         }
 
-        loadData();
+        const INITIAL_DATA = @json($initialData ?? null);
+
+        if (INITIAL_DATA && Array.isArray(INITIAL_DATA.rows)) {
+            applyLoadedData(
+                INITIAL_DATA.rows,
+                Array.isArray(INITIAL_DATA.materials) ? INITIAL_DATA.materials : [],
+                Array.isArray(INITIAL_DATA.supplierMaterials) ? INITIAL_DATA.supplierMaterials : []
+            );
+            state.loading = false;
+            state.failed = false;
+            renderStats();
+            render();
+        } else {
+            loadData();
+        }
 
     })();
 </script>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Support\BomsCache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class ActivityLogController extends Controller
     {
         return view('owner.activity-log.index', [
             'modules' => ActivityLog::MODULES,
+            'initialData' => $this->buildPayload('', 'all', null, null),
         ]);
     }
 
@@ -45,40 +47,56 @@ class ActivityLogController extends Controller
         $start = $validated['start'] ?? null;
         $end = $validated['end'] ?? null;
 
-        $query = ActivityLog::with(['user.role'])
-            ->when($category !== '' && $category !== 'all', function (Builder $builder) use ($category): void {
-                $builder->where('entity_type', $category);
-            })
-            ->when($start !== null, function (Builder $builder) use ($start): void {
-                $builder->where('created_at', '>=', Carbon::parse($start)->startOfDay());
-            })
-            ->when($end !== null, function (Builder $builder) use ($end): void {
-                $builder->where('created_at', '<=', Carbon::parse($end)->endOfDay());
-            })
-            ->when($search !== '', function (Builder $builder) use ($search): void {
-                $this->applySearchFilter($builder, $search);
-            });
+        return response()->json($this->buildPayload($search, $category, $start, $end));
+    }
 
-        $logs = $query
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->get();
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPayload(string $search, string $category, ?string $start, ?string $end): array
+    {
+        $filterHash = md5(json_encode([$search, $category, $start, $end]));
 
-        $activities = $logs
-            ->map(fn (ActivityLog $log): array => $this->formatLog($log))
-            ->values();
+        return BomsCache::remember(
+            [BomsCache::DOMAIN_LOGS, BomsCache::DOMAIN_USERS],
+            "owner_activity_log:{$filterHash}",
+            function () use ($search, $category, $start, $end): array {
+                $query = ActivityLog::with(['user.role'])
+                    ->when($category !== '' && $category !== 'all', function (Builder $builder) use ($category): void {
+                        $builder->where('entity_type', $category);
+                    })
+                    ->when($start !== null, function (Builder $builder) use ($start): void {
+                        $builder->where('created_at', '>=', Carbon::parse($start)->startOfDay());
+                    })
+                    ->when($end !== null, function (Builder $builder) use ($end): void {
+                        $builder->where('created_at', '<=', Carbon::parse($end)->endOfDay());
+                    })
+                    ->when($search !== '', function (Builder $builder) use ($search): void {
+                        $this->applySearchFilter($builder, $search);
+                    });
 
-        return response()->json([
-            'summary' => [
-                'total' => $logs->count(),
-                'order' => $logs->where('entity_type', 'order')->count(),
-                'production' => $logs->where('entity_type', 'production')->count(),
-                'inventory' => $logs->filter(
-                    fn (ActivityLog $log): bool => in_array($log->entity_type, ['inventory', 'material'], true)
-                )->count(),
-            ],
-            'activities' => $activities,
-        ]);
+                $logs = $query
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->get();
+
+                $activities = $logs
+                    ->map(fn (ActivityLog $log): array => $this->formatLog($log))
+                    ->values();
+
+                return [
+                    'summary' => [
+                        'total' => $logs->count(),
+                        'order' => $logs->where('entity_type', 'order')->count(),
+                        'production' => $logs->where('entity_type', 'production')->count(),
+                        'inventory' => $logs->filter(
+                            fn (ActivityLog $log): bool => in_array($log->entity_type, ['inventory', 'material'], true)
+                        )->count(),
+                    ],
+                    'activities' => $activities->all(),
+                ];
+            }
+        );
     }
 
     /**

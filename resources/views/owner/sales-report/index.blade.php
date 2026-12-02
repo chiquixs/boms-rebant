@@ -208,6 +208,7 @@
 @push('scripts')
     <script>
         window.salesReportUrl = "{{ route('owner.sales-report.data') }}";
+        window.salesReportInitialData = @json($initialTransactions ?? null);
     </script>
     @vite('resources/js/owner-sales-report.js')
 @endpush

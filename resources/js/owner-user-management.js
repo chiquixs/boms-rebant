@@ -267,6 +267,15 @@ function applyFilters(resetPage = true) {
    FETCH DATA FROM BACKEND
 ========================================= */
 
+function applyPayload(data, resetPage = true) {
+    users = Array.isArray(data.users) ? data.users : [];
+    summary = data.summary || { total: users.length, owner: 0, admin: 0, production: 0 };
+    currentUserId = data.current_user_id ?? null;
+
+    updateLastUpdated(data.last_updated);
+    applyFilters(resetPage);
+}
+
 async function loadUsers(resetPage = true) {
     if (!config.dataUrl) {
         renderTableMessage('Konfigurasi endpoint belum tersedia.');
@@ -287,13 +296,7 @@ async function loadUsers(resetPage = true) {
         }
 
         const data = await response.json();
-
-        users = Array.isArray(data.users) ? data.users : [];
-        summary = data.summary || { total: users.length, owner: 0, admin: 0, production: 0 };
-        currentUserId = data.current_user_id ?? null;
-
-        updateLastUpdated(data.last_updated);
-        applyFilters(resetPage);
+        applyPayload(data, resetPage);
     } catch (error) {
         renderTableMessage('Gagal memuat data pengguna. Silakan muat ulang halaman.');
         userCount.textContent = 'Menampilkan 0 pengguna';
@@ -828,4 +831,8 @@ document.addEventListener('keydown', event => {
    INITIAL LOAD
 ========================================= */
 
-loadUsers(true);
+if (config.initialData && Array.isArray(config.initialData.users)) {
+    applyPayload(config.initialData, true);
+} else {
+    loadUsers(true);
+}

@@ -11,6 +11,8 @@ use App\Models\RawMaterialMovement;
 use App\Models\Supplier;
 use App\Models\SupplierMaterial;
 use App\Services\PurchaseOrderNotifier;
+use App\Support\BomsCache;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,47 +21,96 @@ class ProcurementController extends Controller
 {
     public function index()
     {
-        $restockMaterials = RawMaterial::where('is_active', true)
-            ->whereColumn('current_stock', '<', 'safety_stock')
-            ->orderBy('name')
-            ->get()
-            ->map(function ($m) {
-                $m->recommendation = max($m->target_stock - $m->current_stock, 0);
-                return $m;
-            });
+        $payload = BomsCache::remember(
+            [BomsCache::DOMAIN_MATERIALS, BomsCache::DOMAIN_PROCUREMENT],
+            'admin_procurement:'.now()->format('Y-m'),
+            function (): array {
+                $restockMaterials = RawMaterial::where('is_active', true)
+                    ->whereColumn('current_stock', '<', 'safety_stock')
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn (RawMaterial $m): array => [
+                        'attributes' => $m->getAttributes(),
+                        'recommendation' => max($m->target_stock - $m->current_stock, 0),
+                    ])
+                    ->all();
 
-        $purchaseOrders = PurchaseOrder::with(['supplier', 'items'])
-            ->orderByDesc('created_at')
-            ->get();
+                $purchaseOrders = PurchaseOrder::with(['supplier', 'items'])
+                    ->orderByDesc('created_at')
+                    ->get();
 
-        $activePoCount = $purchaseOrders->whereIn('status', [
-            PurchaseOrder::STATUS_ORDERED,
-            PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
-        ])->count();
+                $activePoCount = $purchaseOrders->whereIn('status', [
+                    PurchaseOrder::STATUS_ORDERED,
+                    PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
+                ])->count();
 
-        $waitingGoodsCount = $purchaseOrders->where('status', PurchaseOrder::STATUS_ORDERED)->count();
+                $waitingGoodsCount = $purchaseOrders->where('status', PurchaseOrder::STATUS_ORDERED)->count();
 
-        $receivedThisMonth = PurchaseOrder::where('status', PurchaseOrder::STATUS_RECEIVED)
-            ->whereMonth('updated_at', now()->month)
-            ->whereYear('updated_at', now()->year)
-            ->count();
+                $now = now();
+                $receivedThisMonth = $purchaseOrders
+                    ->filter(fn (PurchaseOrder $po): bool => $po->status === PurchaseOrder::STATUS_RECEIVED
+                        && $po->updated_at !== null
+                        && $po->updated_at->month === $now->month
+                        && $po->updated_at->year === $now->year)
+                    ->count();
 
-        // Supplier + harga per bahan, untuk diisi otomatis di modal Review
-        $suppliersByMaterial = Supplier::where('is_active', true)
-            ->with('materials')
-            ->get()
-            ->flatMap(function ($supplier) {
-                return $supplier->materials->map(fn ($sm) => [
-                    'raw_material_id' => $sm->raw_material_id,
-                    'supplier_id'     => $supplier->id,
-                    'supplier_name'   => $supplier->name,
-                    'supplier_email'  => $supplier->email,
-                    'unit_price'      => (float) $sm->unit_price,
-                    'lead_time_days'  => $sm->lead_time_days,
-                    'min_order_qty'   => (float) $sm->min_order_qty,
-                ]);
-            })
-            ->groupBy('raw_material_id');
+                $purchaseOrderRows = $purchaseOrders->map(fn (PurchaseOrder $po): array => [
+                    'attributes' => $po->getAttributes(),
+                    'supplier' => $po->supplier?->getAttributes(),
+                    'items' => $po->items->map(fn (PurchaseOrderItem $i): array => $i->getAttributes())->all(),
+                ])->all();
+
+                // Supplier + harga per bahan, untuk diisi otomatis di modal Review
+                $suppliersByMaterial = Supplier::where('is_active', true)
+                    ->with('materials')
+                    ->get()
+                    ->flatMap(function ($supplier) {
+                        return $supplier->materials->map(fn ($sm) => [
+                            'raw_material_id' => $sm->raw_material_id,
+                            'supplier_id' => $supplier->id,
+                            'supplier_name' => $supplier->name,
+                            'supplier_email' => $supplier->email,
+                            'unit_price' => (float) $sm->unit_price,
+                            'lead_time_days' => $sm->lead_time_days,
+                            'min_order_qty' => (float) $sm->min_order_qty,
+                        ]);
+                    })
+                    ->groupBy('raw_material_id')
+                    ->map(fn ($group): array => $group->all())
+                    ->all();
+
+                return compact(
+                    'restockMaterials',
+                    'purchaseOrderRows',
+                    'activePoCount',
+                    'waitingGoodsCount',
+                    'receivedThisMonth',
+                    'suppliersByMaterial'
+                );
+            }
+        );
+
+        $restockMaterials = new EloquentCollection(collect($payload['restockMaterials'])->map(function (array $row): RawMaterial {
+            /** @var RawMaterial $material */
+            $material = BomsCache::hydrateModel(RawMaterial::class, $row['attributes']);
+            $material->recommendation = $row['recommendation'];
+
+            return $material;
+        })->all());
+
+        $purchaseOrders = new EloquentCollection(collect($payload['purchaseOrderRows'])->map(function (array $row): PurchaseOrder {
+            /** @var PurchaseOrder $po */
+            $po = BomsCache::hydrateModel(PurchaseOrder::class, $row['attributes']);
+            $po->setRelation('supplier', BomsCache::hydrateModel(Supplier::class, $row['supplier']));
+            $po->setRelation('items', BomsCache::hydrateCollection(PurchaseOrderItem::class, $row['items']));
+
+            return $po;
+        })->all());
+
+        $activePoCount = $payload['activePoCount'];
+        $waitingGoodsCount = $payload['waitingGoodsCount'];
+        $receivedThisMonth = $payload['receivedThisMonth'];
+        $suppliersByMaterial = collect($payload['suppliersByMaterial'])->map(fn (array $rows) => collect($rows));
 
         return view('admin.procurement.index', compact(
             'restockMaterials',
@@ -78,44 +129,44 @@ class ProcurementController extends Controller
     {
         $data = $request->validate([
             'raw_material_id' => ['required', 'exists:raw_materials,id'],
-            'supplier_id'     => ['required', 'exists:suppliers,id'],
-            'qty_ordered'     => ['required', 'numeric', 'gt:0'],
-            'unit_price'      => ['required', 'numeric', 'min:0'],
-            'notes'           => ['nullable', 'string'],
+            'supplier_id' => ['required', 'exists:suppliers,id'],
+            'qty_ordered' => ['required', 'numeric', 'gt:0'],
+            'unit_price' => ['required', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string'],
         ], [
             'required' => ':attribute wajib diisi.',
-            'gt'       => ':attribute harus lebih dari 0.',
-            'exists'   => ':attribute tidak valid.',
+            'gt' => ':attribute harus lebih dari 0.',
+            'exists' => ':attribute tidak valid.',
         ], [
             'raw_material_id' => 'Bahan baku',
-            'supplier_id'     => 'Supplier',
-            'qty_ordered'     => 'Jumlah pesan',
-            'unit_price'      => 'Harga satuan',
+            'supplier_id' => 'Supplier',
+            'qty_ordered' => 'Jumlah pesan',
+            'unit_price' => 'Harga satuan',
         ]);
 
-        $material       = RawMaterial::findOrFail($data['raw_material_id']);
+        $material = RawMaterial::findOrFail($data['raw_material_id']);
         $recommendation = max($material->target_stock - $material->current_stock, 0);
 
         $po = DB::transaction(function () use ($data, $request, $recommendation) {
 
             $po = PurchaseOrder::create([
-                'supplier_id'   => $data['supplier_id'],
-                'created_by'    => $request->user()->id,
-                'approved_by'   => $request->user()->id, // tidak ada approval terpisah, lihat catatan bisnis
-                'po_no'         => $this->generatePoNo(),
-                'trigger_type'  => PurchaseOrder::TRIGGER_MANUAL,
-                'status'        => PurchaseOrder::STATUS_ORDERED,
-                'approved_at'   => now(),
+                'supplier_id' => $data['supplier_id'],
+                'created_by' => $request->user()->id,
+                'approved_by' => $request->user()->id, // tidak ada approval terpisah, lihat catatan bisnis
+                'po_no' => $this->generatePoNo(),
+                'trigger_type' => PurchaseOrder::TRIGGER_MANUAL,
+                'status' => PurchaseOrder::STATUS_ORDERED,
+                'approved_at' => now(),
                 'email_sent_at' => null, // diisi PurchaseOrderNotifier setelah email terkirim
-                'notes'         => $data['notes'] ?? null,
+                'notes' => $data['notes'] ?? null,
             ]);
 
             $po->items()->create([
                 'raw_material_id' => $data['raw_material_id'],
-                'qty_suggested'   => $recommendation,
-                'qty_ordered'     => $data['qty_ordered'],
-                'qty_received'    => 0,
-                'unit_price'      => $data['unit_price'],
+                'qty_suggested' => $recommendation,
+                'qty_ordered' => $data['qty_ordered'],
+                'qty_received' => 0,
+                'unit_price' => $data['unit_price'],
             ]);
 
             return $po;
@@ -140,13 +191,13 @@ class ProcurementController extends Controller
     public function storeFromShortages(Request $request)
     {
         $data = $request->validate([
-            'notes'                        => ['nullable', 'string'],
-            'items'                        => ['required', 'array', 'min:1'],
-            'items.*.raw_material_id'      => ['required', 'exists:raw_materials,id'],
+            'notes' => ['nullable', 'string'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.raw_material_id' => ['required', 'exists:raw_materials,id'],
             'items.*.material_shortage_id' => ['nullable', 'exists:material_shortages,id'],
-            'items.*.qty_suggested'        => ['nullable', 'numeric', 'min:0'],
-            'items.*.qty_ordered'          => ['required', 'numeric', 'gt:0'],
-            'items.*.supplier_id'          => ['required', 'exists:suppliers,id'],
+            'items.*.qty_suggested' => ['nullable', 'numeric', 'min:0'],
+            'items.*.qty_ordered' => ['required', 'numeric', 'gt:0'],
+            'items.*.supplier_id' => ['required', 'exists:suppliers,id'],
         ]);
 
         // Validasi pasangan supplier-bahan benar-benar valid (bukan cuma dari dropdown yang bisa diakali)
@@ -187,15 +238,15 @@ class ProcurementController extends Controller
             return $groups->map(function ($items, $supplierId) use ($data, $request) {
 
                 $po = PurchaseOrder::create([
-                    'supplier_id'   => $supplierId,
-                    'created_by'    => $request->user()->id,
-                    'approved_by'   => $request->user()->id,
-                    'po_no'         => $this->generatePoNo(),
-                    'trigger_type'  => PurchaseOrder::TRIGGER_MANUAL,
-                    'status'        => PurchaseOrder::STATUS_ORDERED,
-                    'approved_at'   => now(),
+                    'supplier_id' => $supplierId,
+                    'created_by' => $request->user()->id,
+                    'approved_by' => $request->user()->id,
+                    'po_no' => $this->generatePoNo(),
+                    'trigger_type' => PurchaseOrder::TRIGGER_MANUAL,
+                    'status' => PurchaseOrder::STATUS_ORDERED,
+                    'approved_at' => now(),
                     'email_sent_at' => null, // diisi PurchaseOrderNotifier setelah email terkirim
-                    'notes'         => $data['notes'] ?? null,
+                    'notes' => $data['notes'] ?? null,
                 ]);
 
                 foreach ($items as $item) {
@@ -205,12 +256,12 @@ class ProcurementController extends Controller
                         ->value('unit_price');
 
                     $po->items()->create([
-                        'raw_material_id'      => $item['raw_material_id'],
+                        'raw_material_id' => $item['raw_material_id'],
                         'material_shortage_id' => $item['material_shortage_id'] ?? null,
-                        'qty_suggested'        => $item['qty_suggested'] ?? null,
-                        'qty_ordered'          => $item['qty_ordered'],
-                        'qty_received'         => 0,
-                        'unit_price'           => $unitPrice,
+                        'qty_suggested' => $item['qty_suggested'] ?? null,
+                        'qty_ordered' => $item['qty_ordered'],
+                        'qty_received' => 0,
+                        'unit_price' => $unitPrice,
                     ]);
                 }
 
@@ -222,11 +273,11 @@ class ProcurementController extends Controller
         $notifier = app(PurchaseOrderNotifier::class);
 
         return response()->json([
-            'success'         => true,
+            'success' => true,
             'purchase_orders' => $createdPos->map(function ($po) use ($notifier) {
                 return [
-                    'po_no'      => $po->po_no,
-                    'url'        => route('admin.procurement.show', $po->po_no),
+                    'po_no' => $po->po_no,
+                    'url' => route('admin.procurement.show', $po->po_no),
                     'email_sent' => $notifier->send($po),
                 ];
             })->values(),
@@ -256,7 +307,7 @@ class ProcurementController extends Controller
 
         $next = $last ? ((int) substr($last, 3)) + 1 : 1;
 
-        return 'PO-' . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        return 'PO-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 
     public function show(PurchaseOrder $purchaseOrder)
@@ -275,8 +326,8 @@ class ProcurementController extends Controller
         }
 
         $data = $request->validate([
-            'items'                => ['required', 'array'],
-            'items.*.item_id'      => ['required', 'exists:purchase_order_items,id'],
+            'items' => ['required', 'array'],
+            'items.*.item_id' => ['required', 'exists:purchase_order_items,id'],
             'items.*.qty_received' => ['required', 'numeric', 'min:0.001'],
         ]);
 
@@ -290,7 +341,7 @@ class ProcurementController extends Controller
                     ->firstOrFail();
 
                 $remaining = $item->qty_ordered - $item->qty_received;
-                $qtyIn     = min((float) $row['qty_received'], $remaining);
+                $qtyIn = min((float) $row['qty_received'], $remaining);
 
                 if ($qtyIn <= 0) {
                     continue;
@@ -301,18 +352,18 @@ class ProcurementController extends Controller
                     ->firstOrFail();
 
                 $qtyBefore = $material->current_stock;
-                $qtyAfter  = $qtyBefore + $qtyIn;
+                $qtyAfter = $qtyBefore + $qtyIn;
 
                 $material->update(['current_stock' => $qtyAfter]);
 
                 RawMaterialMovement::create([
-                    'raw_material_id'        => $material->id,
-                    'created_by'             => $request->user()->id,
-                    'movement_type'          => 'IN',
-                    'qty'                    => $qtyIn,
-                    'qty_before'             => $qtyBefore,
-                    'qty_after'              => $qtyAfter,
-                    'note'                   => 'Penerimaan PO ' . $purchaseOrder->po_no,
+                    'raw_material_id' => $material->id,
+                    'created_by' => $request->user()->id,
+                    'movement_type' => 'IN',
+                    'qty' => $qtyIn,
+                    'qty_before' => $qtyBefore,
+                    'qty_after' => $qtyAfter,
+                    'note' => 'Penerimaan PO '.$purchaseOrder->po_no,
                     'purchase_order_item_id' => $item->id,
                 ]);
 
@@ -327,7 +378,7 @@ class ProcurementController extends Controller
                         && $qtyAfter >= $shortage->qty_needed
                     ) {
                         $shortage->update([
-                            'status'      => MaterialShortage::STATUS_RESOLVED,
+                            'status' => MaterialShortage::STATUS_RESOLVED,
                             'resolved_at' => now(),
                         ]);
                     }
