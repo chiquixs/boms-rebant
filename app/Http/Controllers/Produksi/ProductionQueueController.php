@@ -12,6 +12,7 @@ use App\Models\ProductStockMovement;
 use App\Models\RawMaterial;
 use App\Models\RawMaterialMovement;
 use App\Services\OrderStockService;
+use App\Support\BomsCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,19 +25,38 @@ class ProductionQueueController extends Controller
         private readonly OrderStockService $orderStockService
     ) {}
 
+    public function page()
+    {
+        return view('produksi.queue.index', [
+            'initialRequests' => $this->queueRows(),
+        ]);
+    }
+
     public function index()
     {
-        $requests = ProductionRequest::with(['product.group.category', 'orderItem'])
-            ->get()
-            ->map(fn ($r) => $this->format($r))
-            ->sortBy([
-                fn ($a, $b) => $this->priorityOf($a) <=> $this->priorityOf($b),
-                fn ($a, $b) => $a['created_at'] <=> $b['created_at'],
-                fn ($a, $b) => $a['id'] <=> $b['id'],
-            ])
-            ->values();
+        return response()->json($this->queueRows());
+    }
 
-        return response()->json($requests);
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function queueRows(): array
+    {
+        return BomsCache::remember(
+            [BomsCache::DOMAIN_PRODUCTION, BomsCache::DOMAIN_CATALOG],
+            'produksi_queue',
+            fn (): array => ProductionRequest::with(['product.group.category'])
+                ->withSum('logs as logged_qty_produced', 'qty_produced')
+                ->get()
+                ->map(fn ($r) => $this->format($r))
+                ->sortBy([
+                    fn ($a, $b) => $this->priorityOf($a) <=> $this->priorityOf($b),
+                    fn ($a, $b) => $a['created_at'] <=> $b['created_at'],
+                    fn ($a, $b) => $a['id'] <=> $b['id'],
+                ])
+                ->values()
+                ->all()
+        );
     }
 
     private function priorityOf(array $row): int
@@ -58,7 +78,9 @@ class ProductionQueueController extends Controller
             'sku' => $product->sku ?? '-',
             'image_url' => $product->image_url ?? $group->image_url ?? null,
             'qty_requested' => $r->qty_requested,
-            'qty_produced' => $r->total_produced,
+            'qty_produced' => array_key_exists('logged_qty_produced', $r->getAttributes())
+                ? (int) ($r->logged_qty_produced ?? 0)
+                : $r->total_produced,
             'status' => $r->status,
             'created_at' => $r->created_at->toIso8601String(),
 

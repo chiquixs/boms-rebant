@@ -1136,7 +1136,17 @@
         render();
     }
 
-    loadData();
+    const INITIAL_LOGS = @json($initialLogs ?? null);
+
+    if (Array.isArray(INITIAL_LOGS)) {
+        state.logs = INITIAL_LOGS;
+        fillFilters();
+        state.loading = false;
+        state.failed = false;
+        render();
+    } else {
+        loadData();
+    }
 
 })();
 </script>

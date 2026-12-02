@@ -8,6 +8,10 @@ use App\Models\Category;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductGroup;
+use App\Models\ProductMaterial;
+use App\Models\RawMaterial;
+use App\Support\BomsCache;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,27 +23,71 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $groups = ProductGroup::with([
-                'category',
-                'products' => fn ($q) => $q->orderBy('variant_name'),
-            ])
-            ->withCount('materials')
-            ->when($request->filled('search'), fn ($q) =>
-                $q->where(fn ($w) => $w
-                    ->where('name', 'ilike', '%' . $request->search . '%')
-                    ->orWhere('code', 'ilike', '%' . $request->search . '%')))
-            ->when($request->filled('category'), fn ($q) =>
-                $q->where('category_id', $request->category))
-            ->when($request->filled('type'), fn ($q) =>
-                $q->where('production_method', strtoupper($request->type)))
-            ->orderBy('name')
-            ->get();
+        $queryKey = md5(json_encode($request->query()));
 
-        if ($request->filled('status')) {
-            $groups = $groups->filter(fn ($g) => $g->stock_status === $request->status)->values();
-        }
+        $payload = BomsCache::remember(
+            [BomsCache::DOMAIN_CATALOG, BomsCache::DOMAIN_MATERIALS],
+            "admin_products:{$queryKey}",
+            function () use ($request): array {
+                $groups = ProductGroup::with([
+                    'category',
+                    'products' => fn ($q) => $q->orderBy('variant_name'),
+                    'materials.rawMaterial',
+                ])
+                    ->when($request->filled('search'), fn ($q) => $q->where(fn ($w) => $w
+                        ->where('name', 'ilike', '%'.$request->search.'%')
+                        ->orWhere('code', 'ilike', '%'.$request->search.'%')))
+                    ->when($request->filled('category'), fn ($q) => $q->where('category_id', $request->category))
+                    ->when($request->filled('type'), fn ($q) => $q->where('production_method', strtoupper($request->type)))
+                    ->orderBy('name')
+                    ->get();
 
-        $categories = Category::orderBy('name')->get();
+                if ($request->filled('status')) {
+                    $groups = $groups->filter(fn ($g) => $g->stock_status === $request->status)->values();
+                }
+
+                $groupRows = $groups->map(fn (ProductGroup $g): array => [
+                    'attributes' => $g->getAttributes(),
+                    'category' => $g->category?->getAttributes(),
+                    'products' => $g->products->map(fn (Product $p): array => $p->getAttributes())->all(),
+                    'materials' => $g->materials->map(fn (ProductMaterial $m): array => [
+                        'attributes' => $m->getAttributes(),
+                        'raw_material' => $m->rawMaterial?->getAttributes(),
+                    ])->all(),
+                ])->all();
+
+                $categoryRows = Category::orderBy('name')
+                    ->get()
+                    ->map(fn (Category $c): array => $c->getAttributes())
+                    ->all();
+
+                return [
+                    'groups' => $groupRows,
+                    'categories' => $categoryRows,
+                ];
+            }
+        );
+
+        $groups = new EloquentCollection(collect($payload['groups'])->map(function (array $row): ProductGroup {
+            /** @var ProductGroup $group */
+            $group = BomsCache::hydrateModel(ProductGroup::class, $row['attributes']);
+            $group->setRelation('category', BomsCache::hydrateModel(Category::class, $row['category']));
+            $group->setRelation('products', BomsCache::hydrateCollection(Product::class, $row['products']));
+
+            $materials = new EloquentCollection(collect($row['materials'])->map(function (array $mRow): ProductMaterial {
+                /** @var ProductMaterial $pm */
+                $pm = BomsCache::hydrateModel(ProductMaterial::class, $mRow['attributes']);
+                $pm->setRelation('rawMaterial', BomsCache::hydrateModel(RawMaterial::class, $mRow['raw_material']));
+
+                return $pm;
+            })->all());
+
+            $group->setRelation('materials', $materials);
+
+            return $group;
+        })->all());
+
+        $categories = BomsCache::hydrateCollection(Category::class, $payload['categories']);
 
         return view('admin.products.index', compact('groups', 'categories'));
     }
@@ -47,31 +95,31 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'code'              => ['required', 'max:50', 'unique:product_groups,code'],
-            'name'              => ['required', 'max:150'],
-            'category_id'       => ['nullable', 'exists:categories,id'],
-            'price'             => ['required', 'numeric', 'min:0'],
-            'length_cm'         => ['nullable', 'numeric', 'min:0'],
-            'width_cm'          => ['nullable', 'numeric', 'min:0'],
+            'code' => ['required', 'max:50', 'unique:product_groups,code'],
+            'name' => ['required', 'max:150'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'length_cm' => ['nullable', 'numeric', 'min:0'],
+            'width_cm' => ['nullable', 'numeric', 'min:0'],
             'production_method' => ['required', 'in:mts,mto'],
 
-            'variants'                 => ['required', 'array', 'min:1'],
-            'variants.*.sku'           => ['required', 'max:50', 'distinct', 'unique:products,sku'],
-            'variants.*.variant_name'  => ['nullable', 'max:100'],
+            'variants' => ['required', 'array', 'min:1'],
+            'variants.*.sku' => ['required', 'max:50', 'distinct', 'unique:products,sku'],
+            'variants.*.variant_name' => ['nullable', 'max:100'],
             'variants.*.current_stock' => ['nullable', 'integer', 'min:0'],
-            'variants.*.min_stock'     => ['nullable', 'integer', 'min:0'],
-            'variants.*.target_stock'  => ['nullable', 'integer', 'min:0'],
-            'variants.*.image'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'variants.*.min_stock' => ['nullable', 'integer', 'min:0'],
+            'variants.*.target_stock' => ['nullable', 'integer', 'min:0'],
+            'variants.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
-            'code.unique'             => 'SKU Product sudah dipakai.',
+            'code.unique' => 'SKU Product sudah dipakai.',
             'variants.*.sku.required' => 'SKU Variant wajib diisi di semua varian.',
-            'variants.*.sku.unique'   => 'Ada SKU Variant yang sudah dipakai.',
+            'variants.*.sku.unique' => 'Ada SKU Variant yang sudah dipakai.',
             'variants.*.sku.distinct' => 'SKU Variant tidak boleh sama dalam satu produk.',
-            'variants.*.image.max'    => 'Ukuran foto varian maksimal 2 MB.',
+            'variants.*.image.max' => 'Ukuran foto varian maksimal 2 MB.',
         ]);
 
         $variants = array_values($data['variants']);
-        $isMto    = $data['production_method'] === 'mto';
+        $isMto = $data['production_method'] === 'mto';
 
         $names = collect($variants)->pluck('variant_name')->filter()->map(fn ($n) => mb_strtolower($n));
 
@@ -83,7 +131,7 @@ class ProductController extends Controller
 
         if (! $isMto) {
             foreach ($variants as $v) {
-                $min    = $v['min_stock'] ?? null;
+                $min = $v['min_stock'] ?? null;
                 $target = $v['target_stock'] ?? null;
 
                 if ($min !== null && $target !== null && (int) $target <= (int) $min) {
@@ -94,42 +142,42 @@ class ProductController extends Controller
             }
         }
 
-        $disk     = config('filesystems.product_image_disk');
+        $disk = config('filesystems.product_image_disk');
         $uploaded = [];
 
         try {
             DB::transaction(function () use ($request, $data, $variants, $isMto, $disk, &$uploaded) {
 
                 $group = ProductGroup::create([
-                    'code'              => $data['code'],
-                    'name'              => $data['name'],
-                    'category_id'       => $data['category_id'] ?? null,
-                    'price'             => $data['price'],
-                    'length_cm'         => $data['length_cm'] ?? null,
-                    'width_cm'          => $data['width_cm'] ?? null,
+                    'code' => $data['code'],
+                    'name' => $data['name'],
+                    'category_id' => $data['category_id'] ?? null,
+                    'price' => $data['price'],
+                    'length_cm' => $data['length_cm'] ?? null,
+                    'width_cm' => $data['width_cm'] ?? null,
                     'production_method' => strtoupper($data['production_method']),
-                    'is_active'         => true,
+                    'is_active' => true,
                 ]);
 
                 foreach ($variants as $i => $v) {
 
                     $imagePath = null;
-                    $file      = $request->file("variants")[array_keys($data['variants'])[$i]]['image'] ?? null;
+                    $file = $request->file('variants')[array_keys($data['variants'])[$i]]['image'] ?? null;
 
                     if ($file) {
-                        $imagePath  = $file->store('variants/' . $v['sku'], $disk);
+                        $imagePath = $file->store('variants/'.$v['sku'], $disk);
                         $uploaded[] = $imagePath;
                     }
 
                     Product::create([
-                        'group_id'      => $group->id,
-                        'sku'           => $v['sku'],
-                        'variant_name'  => $v['variant_name'] ?? null,
-                        'image_path'    => $imagePath,
+                        'group_id' => $group->id,
+                        'sku' => $v['sku'],
+                        'variant_name' => $v['variant_name'] ?? null,
+                        'image_path' => $imagePath,
                         'current_stock' => $isMto ? 0 : (int) ($v['current_stock'] ?? 0),
-                        'min_stock'     => $isMto ? null : ($v['min_stock'] ?? null),
-                        'target_stock'  => $isMto ? null : ($v['target_stock'] ?? null),
-                        'is_active'     => true,
+                        'min_stock' => $isMto ? null : ($v['min_stock'] ?? null),
+                        'target_stock' => $isMto ? null : ($v['target_stock'] ?? null),
+                        'is_active' => true,
                     ]);
 
                     if ($i === 0 && $imagePath) {
@@ -138,7 +186,7 @@ class ProductController extends Controller
                 }
 
                 ActivityLog::record('create', 'product', $group->id, 'Produk baru ditambahkan.', [
-                    'title'    => $group->code,
+                    'title' => $group->code,
                     'subtitle' => $group->name,
                 ]);
             });
@@ -157,21 +205,21 @@ class ProductController extends Controller
     public function update(Request $request, ProductGroup $group)
     {
         $rules = [
-            'code'              => ['required', 'max:50', Rule::unique('product_groups', 'code')->ignore($group->id)],
-            'name'              => ['required', 'max:150'],
-            'category_id'       => ['nullable', 'exists:categories,id'],
-            'price'             => ['required', 'numeric', 'min:0'],
-            'length_cm'         => ['nullable', 'numeric', 'min:0'],
-            'width_cm'          => ['nullable', 'numeric', 'min:0'],
+            'code' => ['required', 'max:50', Rule::unique('product_groups', 'code')->ignore($group->id)],
+            'name' => ['required', 'max:150'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'length_cm' => ['nullable', 'numeric', 'min:0'],
+            'width_cm' => ['nullable', 'numeric', 'min:0'],
             'production_method' => ['required', 'in:mts,mto'],
 
-            'variants'                 => ['required', 'array', 'min:1'],
-            'variants.*.id'            => ['nullable', 'integer'],
-            'variants.*.variant_name'  => ['nullable', 'max:100'],
+            'variants' => ['required', 'array', 'min:1'],
+            'variants.*.id' => ['nullable', 'integer'],
+            'variants.*.variant_name' => ['nullable', 'max:100'],
             'variants.*.current_stock' => ['nullable', 'integer', 'min:0'],
-            'variants.*.min_stock'     => ['nullable', 'integer', 'min:0'],
-            'variants.*.target_stock'  => ['nullable', 'integer', 'min:0'],
-            'variants.*.image'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'variants.*.min_stock' => ['nullable', 'integer', 'min:0'],
+            'variants.*.target_stock' => ['nullable', 'integer', 'min:0'],
+            'variants.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
 
         $ownIds = $group->products()->pluck('id')->all();
@@ -184,20 +232,20 @@ class ProductController extends Controller
         }
 
         $validator = Validator::make($request->all(), $rules, [
-            'code.unique'             => 'SKU Product sudah dipakai.',
+            'code.unique' => 'SKU Product sudah dipakai.',
             'variants.*.sku.required' => 'SKU Variant wajib diisi di semua varian.',
-            'variants.*.sku.unique'   => 'Ada SKU Variant yang sudah dipakai.',
+            'variants.*.sku.unique' => 'Ada SKU Variant yang sudah dipakai.',
             'variants.*.sku.distinct' => 'SKU Variant tidak boleh sama dalam satu produk.',
-            'variants.*.image.max'    => 'Ukuran foto varian maksimal 2 MB.',
+            'variants.*.image.max' => 'Ukuran foto varian maksimal 2 MB.',
         ]);
 
         if ($validator->fails()) {
             return back()->with('error', $validator->errors()->first());
         }
 
-        $data     = $validator->validated();
+        $data = $validator->validated();
         $variants = $data['variants'];
-        $isMto    = $data['production_method'] === 'mto';
+        $isMto = $data['production_method'] === 'mto';
 
         $names = collect($variants)->pluck('variant_name')->filter()->map(fn ($n) => mb_strtolower($n));
 
@@ -207,7 +255,7 @@ class ProductController extends Controller
 
         if (! $isMto) {
             foreach ($variants as $v) {
-                $min    = $v['min_stock'] ?? null;
+                $min = $v['min_stock'] ?? null;
                 $target = $v['target_stock'] ?? null;
 
                 if ($min !== null && $target !== null && (int) $target <= (int) $min) {
@@ -216,7 +264,7 @@ class ProductController extends Controller
             }
         }
 
-        $existing     = $group->products()->get()->keyBy('id');
+        $existing = $group->products()->get()->keyBy('id');
         $submittedIds = collect($variants)->pluck('id')->filter()->map(fn ($id) => (int) $id);
 
         if ($submittedIds->contains(fn ($id) => ! $existing->has($id))) {
@@ -229,7 +277,7 @@ class ProductController extends Controller
             return back()->with('error', 'Ada varian yang sudah dipakai di order, sehingga tidak bisa dihapus.');
         }
 
-        $disk     = config('filesystems.product_image_disk');
+        $disk = config('filesystems.product_image_disk');
         $uploaded = [];
         $oldFiles = [];
 
@@ -250,8 +298,8 @@ class ProductController extends Controller
                 foreach ($existing as $row) {
                     if (! $removed->contains($row->id)) {
                         $row->forceFill([
-                            'sku'          => 'TMP-' . $row->id . '-' . uniqid(),
-                            'variant_name' => $row->variant_name ? 'TMP-' . uniqid() : null,
+                            'sku' => 'TMP-'.$row->id.'-'.uniqid(),
+                            'variant_name' => $row->variant_name ? 'TMP-'.uniqid() : null,
                         ])->saveQuietly();
                     }
                 }
@@ -261,7 +309,7 @@ class ProductController extends Controller
 
                 foreach ($variants as $k => $v) {
 
-                    $product   = ! empty($v['id']) ? $existing[(int) $v['id']] : new Product(['group_id' => $group->id]);
+                    $product = ! empty($v['id']) ? $existing[(int) $v['id']] : new Product(['group_id' => $group->id]);
                     $imagePath = $product->image_path;
 
                     $file = $request->file("variants.$k.image");
@@ -270,18 +318,18 @@ class ProductController extends Controller
                         if ($imagePath) {
                             $oldFiles[] = $imagePath;
                         }
-                        $imagePath  = $file->store('variants/' . $v['sku'], $disk);
+                        $imagePath = $file->store('variants/'.$v['sku'], $disk);
                         $uploaded[] = $imagePath;
                     }
 
                     $product->fill([
-                        'sku'           => $v['sku'],
-                        'variant_name'  => $v['variant_name'] ?? null,
-                        'image_path'    => $imagePath,
+                        'sku' => $v['sku'],
+                        'variant_name' => $v['variant_name'] ?? null,
+                        'image_path' => $imagePath,
                         'current_stock' => $isMto ? 0 : (int) ($v['current_stock'] ?? 0),
-                        'min_stock'     => $isMto ? null : ($v['min_stock'] ?? null),
-                        'target_stock'  => $isMto ? null : ($v['target_stock'] ?? null),
-                        'is_active'     => true,
+                        'min_stock' => $isMto ? null : ($v['min_stock'] ?? null),
+                        'target_stock' => $isMto ? null : ($v['target_stock'] ?? null),
+                        'is_active' => true,
                     ])->save();
 
                     $firstImage ??= $imagePath;
@@ -289,18 +337,18 @@ class ProductController extends Controller
 
                 // 4. Update produk induk
                 $group->update([
-                    'code'              => $data['code'],
-                    'name'              => $data['name'],
-                    'category_id'       => $data['category_id'] ?? null,
-                    'price'             => $data['price'],
-                    'length_cm'         => $data['length_cm'] ?? null,
-                    'width_cm'          => $data['width_cm'] ?? null,
+                    'code' => $data['code'],
+                    'name' => $data['name'],
+                    'category_id' => $data['category_id'] ?? null,
+                    'price' => $data['price'],
+                    'length_cm' => $data['length_cm'] ?? null,
+                    'width_cm' => $data['width_cm'] ?? null,
                     'production_method' => strtoupper($data['production_method']),
-                    'image_path'        => $firstImage,
+                    'image_path' => $firstImage,
                 ]);
 
                 ActivityLog::record('update', 'product', $group->id, 'Informasi produk diperbarui.', [
-                    'title'    => $group->code,
+                    'title' => $group->code,
                     'subtitle' => $group->name,
                 ]);
             });
@@ -333,14 +381,14 @@ class ProductController extends Controller
 
         $code = $group->code;
         $name = $group->name;
-        $id   = $group->id;
+        $id = $group->id;
 
         DB::transaction(function () use ($group, $id, $code, $name) {
             $group->products()->delete();
             $group->delete(); // BOM ikut terhapus lewat cascade
 
             ActivityLog::record('delete', 'product', $id, 'Produk dihapus.', [
-                'title'    => $code,
+                'title' => $code,
                 'subtitle' => $name,
             ]);
         });

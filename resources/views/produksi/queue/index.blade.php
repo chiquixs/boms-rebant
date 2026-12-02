@@ -979,8 +979,18 @@
         // INIT
         // ==========================================
 
+        const INITIAL_REQUESTS = @json($initialRequests ?? null);
+
         syncSearchClear();
-        loadData();
+
+        if (Array.isArray(INITIAL_REQUESTS)) {
+            state.all = INITIAL_REQUESTS;
+            state.loading = false;
+            state.error = false;
+            render();
+        } else {
+            loadData();
+        }
 
     })();
 </script>

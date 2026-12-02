@@ -88,6 +88,20 @@ document.addEventListener('DOMContentLoaded', function () {
         pagination.innerHTML = '';
     }
 
+    function applyPayload(payload) {
+        activities = Array.isArray(payload.activities) ? payload.activities : [];
+        summary = payload.summary || {
+            total: activities.length,
+            order: 0,
+            production: 0,
+            inventory: 0
+        };
+
+        currentPage = 1;
+        renderSummary();
+        renderActivities();
+    }
+
     async function fetchActivities() {
         if (!config.dataUrl) {
             renderMessageRow('Konfigurasi endpoint log aktivitas belum tersedia.');
@@ -136,17 +150,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 throw new Error(`HTTP ${response.status}`);
             }
 
-            activities = Array.isArray(payload.activities) ? payload.activities : [];
-            summary = payload.summary || {
-                total: activities.length,
-                order: 0,
-                production: 0,
-                inventory: 0
-            };
-
-            currentPage = 1;
-            renderSummary();
-            renderActivities();
+            applyPayload(payload);
         } catch (error) {
             if (error.name === 'AbortError') return;
 
@@ -528,5 +532,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('exportActivityExcel')
         .addEventListener('click', exportExcel);
 
-    fetchActivities();
+    if (config.initialData && Array.isArray(config.initialData.activities)) {
+        applyPayload(config.initialData);
+    } else {
+        fetchActivities();
+    }
 });

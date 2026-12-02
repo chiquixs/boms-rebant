@@ -149,7 +149,7 @@
                             $isMto       = $method === 'mto';
                             $status      = $group->stock_status;
                             $single = $group->products->count() === 1 ? $group->products->first() : null;
-                            $hasBom      = $group->materials_count > 0;
+                            $hasBom      = $group->materials->isNotEmpty();
                             $lowVariants = $isMto
                                             ? collect()
                                             : $group->products->filter(fn ($p) => $p->stock_status === 'low');

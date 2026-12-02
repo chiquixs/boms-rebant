@@ -4,48 +4,103 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Role;
+use App\Models\User;
+use App\Support\BomsCache;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class ActivityLogController extends Controller
 {
     // nilai filter di view => nama role di database
     private const ROLE_MAP = [
-        'admin'      => 'admin',
+        'admin' => 'admin',
         'production' => 'produksi',
     ];
 
     public function index(Request $request)
     {
         $search = trim((string) $request->query('search', ''));
+        $cacheKey = md5(json_encode([$request->url(), $request->query(), now()->toDateString()]));
 
-        $logs = ActivityLog::with('user.role')
-            ->when($search !== '', function ($q) use ($search) {
-                $like = '%' . $search . '%';
+        $payload = BomsCache::remember(
+            [BomsCache::DOMAIN_LOGS, BomsCache::DOMAIN_USERS],
+            "admin_activity_logs:{$cacheKey}",
+            function () use ($request, $search): array {
+                $paginator = ActivityLog::with('user.role')
+                    ->when($search !== '', function ($q) use ($search) {
+                        $like = '%'.$search.'%';
 
-                $q->where(fn ($w) => $w
-                    ->where('description', 'ilike', $like)
-                    ->orWhere('action', 'ilike', $like)
-                    ->orWhere('entity_type', 'ilike', $like)
-                    ->orWhereRaw('metadata::text ilike ?', [$like])
-                    ->orWhereHas('user', fn ($u) => $u->where('name', 'ilike', $like)));
-            })
-            ->when($this->active($request, 'module'), fn ($q) =>
-                $q->where('entity_type', $request->module))
-            ->when($this->active($request, 'user') && isset(self::ROLE_MAP[$request->user]), fn ($q) =>
-                $q->whereHas('user.role', fn ($r) => $r->where('name', self::ROLE_MAP[$request->user])))
-            ->when($this->since($request->query('period')), fn ($q, $since) =>
-                $q->where('created_at', '>=', $since))
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(15)
-            ->withQueryString();
+                        $q->where(fn ($w) => $w
+                            ->where('description', 'ilike', $like)
+                            ->orWhere('action', 'ilike', $like)
+                            ->orWhere('entity_type', 'ilike', $like)
+                            ->orWhereRaw('metadata::text ilike ?', [$like])
+                            ->orWhereHas('user', fn ($u) => $u->where('name', 'ilike', $like)));
+                    })
+                    ->when($this->active($request, 'module'), fn ($q) => $q->where('entity_type', $request->module))
+                    ->when($this->active($request, 'user') && isset(self::ROLE_MAP[$request->user]), fn ($q) => $q->whereHas('user.role', fn ($r) => $r->where('name', self::ROLE_MAP[$request->user])))
+                    ->when($this->since($request->query('period')), fn ($q, $since) => $q->where('created_at', '>=', $since))
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->paginate(15);
 
-        $summary = [
-            'total'      => ActivityLog::count(),
-            'today'      => ActivityLog::where('created_at', '>=', now()->startOfDay())->count(),
-            'admin'      => ActivityLog::whereHas('user.role', fn ($r) => $r->where('name', 'admin'))->count(),
-            'production' => ActivityLog::whereHas('user.role', fn ($r) => $r->where('name', 'produksi'))->count(),
-        ];
+                $todayStart = now()->startOfDay()->toDateTimeString();
+
+                $agg = DB::table('activity_logs as al')
+                    ->leftJoin('users as u', 'u.id', '=', 'al.user_id')
+                    ->leftJoin('roles as r', 'r.id', '=', 'u.role_id')
+                    ->selectRaw("
+                        COUNT(*) as total,
+                        COALESCE(SUM(CASE WHEN al.created_at >= ? THEN 1 ELSE 0 END), 0) as today_count,
+                        COALESCE(SUM(CASE WHEN r.name = 'admin' THEN 1 ELSE 0 END), 0) as admin_count,
+                        COALESCE(SUM(CASE WHEN r.name = 'produksi' THEN 1 ELSE 0 END), 0) as production_count
+                    ", [$todayStart])
+                    ->first();
+
+                $summary = [
+                    'total' => (int) ($agg->total ?? 0),
+                    'today' => (int) ($agg->today_count ?? 0),
+                    'admin' => (int) ($agg->admin_count ?? 0),
+                    'production' => (int) ($agg->production_count ?? 0),
+                ];
+
+                return [
+                    'items' => collect($paginator->items())->map(fn (ActivityLog $log): array => [
+                        'attributes' => $log->getAttributes(),
+                        'user' => $log->user?->getAttributes(),
+                        'role' => $log->user?->role?->getAttributes(),
+                    ])->all(),
+                    'total' => $paginator->total(),
+                    'per_page' => $paginator->perPage(),
+                    'current_page' => $paginator->currentPage(),
+                    'summary' => $summary,
+                ];
+            }
+        );
+
+        $logModels = collect($payload['items'])->map(function (array $row): ActivityLog {
+            /** @var ActivityLog $log */
+            $log = BomsCache::hydrateModel(ActivityLog::class, $row['attributes']);
+            $user = BomsCache::hydrateModel(User::class, $row['user']);
+            if ($user !== null) {
+                $user->setRelation('role', BomsCache::hydrateModel(Role::class, $row['role']));
+            }
+            $log->setRelation('user', $user);
+
+            return $log;
+        });
+
+        $logs = (new LengthAwarePaginator(
+            $logModels,
+            $payload['total'],
+            $payload['per_page'],
+            $payload['current_page'],
+            ['path' => $request->url()]
+        ))->withQueryString();
+
+        $summary = $payload['summary'];
 
         return view('admin.activity-logs.index', compact('logs', 'summary'));
     }
@@ -58,10 +113,10 @@ class ActivityLogController extends Controller
     private function since(?string $period)
     {
         return match ($period) {
-            'today'  => now()->startOfDay(),
-            '7days'  => now()->subDays(7)->startOfDay(),
+            'today' => now()->startOfDay(),
+            '7days' => now()->subDays(7)->startOfDay(),
             '30days' => now()->subDays(30)->startOfDay(),
-            default  => null,
+            default => null,
         };
     }
 }

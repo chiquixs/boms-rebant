@@ -275,6 +275,18 @@ document.addEventListener('DOMContentLoaded', function () {
         setText('transactionCount', 'Menampilkan ' + completed.length + ' transaksi');
     }
 
+    function renderReportData(data) {
+        allTransactions = data;
+        completedTransactions = data.filter(isCompleted);
+
+        updatePeriodLabel();
+        renderSummary(allTransactions, completedTransactions);
+        renderSalesChart(allTransactions);
+        renderPlatformChart(completedTransactions);
+        renderProductTable(allTransactions);
+        renderTransactionTable(completedTransactions);
+    }
+
     async function updateReport() {
         if (isLoading) return;
         isLoading = true;
@@ -290,15 +302,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
-            allTransactions = data;
-            completedTransactions = data.filter(isCompleted);
-
-            updatePeriodLabel();
-            renderSummary(allTransactions, completedTransactions);
-            renderSalesChart(allTransactions);
-            renderPlatformChart(completedTransactions);
-            renderProductTable(allTransactions);
-            renderTransactionTable(completedTransactions);
+            renderReportData(data);
         } catch (error) {
             console.error('Gagal merender laporan penjualan:', error);
             showLoadError();
@@ -549,5 +553,9 @@ document.addEventListener('DOMContentLoaded', function () {
     bind('exportExcel', exportExcel);
     bind('exportPdf', exportPDF);
 
-    updateReport();
+    if (Array.isArray(window.salesReportInitialData)) {
+        renderReportData(window.salesReportInitialData);
+    } else {
+        updateReport();
+    }
 });

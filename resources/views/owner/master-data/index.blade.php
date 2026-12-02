@@ -180,7 +180,8 @@
 @push('scripts')
     <script>
         window.masterDataConfig = {
-            dataUrl: "{{ route('owner.master-data.data') }}"
+            dataUrl: "{{ route('owner.master-data.data') }}",
+            initialData: @json($initialData ?? null)
         };
     </script>
     @vite('resources/js/owner-master-data.js')

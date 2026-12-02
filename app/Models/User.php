@@ -33,6 +33,12 @@ class User extends Authenticatable
 
     public function hasRole(string ...$roles): bool
     {
-        return in_array($this->role?->name, $roles, true);
+        if ($this->relationLoaded('role')) {
+            $roleName = $this->role?->name;
+        } else {
+            $roleName = Role::cachedNamesById()[$this->role_id] ?? $this->role?->name;
+        }
+
+        return in_array($roleName, $roles, true);
     }
 }

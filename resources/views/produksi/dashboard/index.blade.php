@@ -578,7 +578,16 @@
     // INIT
     // ==========================================
 
-    loadData();
+    const INITIAL_DATA = @json($initialData ?? null);
+
+    if (INITIAL_DATA && INITIAL_DATA.summary) {
+        state.loading = false;
+        state.error = false;
+        state.data = INITIAL_DATA;
+        render();
+    } else {
+        loadData();
+    }
 
 })();
 </script>

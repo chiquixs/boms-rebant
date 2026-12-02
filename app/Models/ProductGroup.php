@@ -20,7 +20,6 @@ class ProductGroup extends Model
     {
         return ['is_active' => 'boolean'];
     }
-    
 
     public function category(): BelongsTo
     {
@@ -39,8 +38,15 @@ class ProductGroup extends Model
             return null;
         }
 
+        $diskName = config('filesystems.product_image_disk');
+        $baseUrl = config("filesystems.disks.{$diskName}.url");
+
+        if ($baseUrl && ! app()->runningUnitTests()) {
+            return rtrim((string) $baseUrl, '/').'/'.ltrim($this->image_path, '/');
+        }
+
         /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk(config('filesystems.product_image_disk'));
+        $disk = Storage::disk($diskName);
 
         return $disk->url($this->image_path);
     }

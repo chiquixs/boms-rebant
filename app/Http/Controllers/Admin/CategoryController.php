@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Category;
+use App\Support\BomsCache;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -14,7 +15,16 @@ class CategoryController extends Controller
 {
     public function index()
     {
-        $categories = Category::orderBy('name')->get();
+        $rows = BomsCache::remember(
+            BomsCache::DOMAIN_CATALOG,
+            'admin_categories',
+            fn (): array => Category::orderBy('name')
+                ->get()
+                ->map(fn (Category $c): array => $c->getAttributes())
+                ->all()
+        );
+
+        $categories = BomsCache::hydrateCollection(Category::class, $rows);
 
         return view('admin.categories.index', compact('categories'));
     }
@@ -30,7 +40,7 @@ class CategoryController extends Controller
         $category = Category::create($data);
 
         ActivityLog::record('create', 'category', $category->id, 'Kategori produk baru ditambahkan.', [
-            'title'    => $category->name,
+            'title' => $category->name,
             'subtitle' => 'Kategori produk',
         ]);
 
@@ -55,8 +65,8 @@ class CategoryController extends Controller
         $category->update($data);
 
         ActivityLog::record('update', 'category', $category->id, 'Nama kategori diperbarui.', [
-            'title'    => $category->name,
-            'subtitle' => $oldName !== $category->name ? 'Sebelumnya: ' . $oldName : 'Kategori produk',
+            'title' => $category->name,
+            'subtitle' => $oldName !== $category->name ? 'Sebelumnya: '.$oldName : 'Kategori produk',
         ]);
 
         return redirect()
@@ -66,7 +76,7 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
-        $id   = $category->id;
+        $id = $category->id;
         $name = $category->name;
 
         try {
@@ -78,7 +88,7 @@ class CategoryController extends Controller
         }
 
         ActivityLog::record('delete', 'category', $id, 'Kategori produk dihapus.', [
-            'title'    => $name,
+            'title' => $name,
             'subtitle' => 'Kategori produk',
         ]);
 
@@ -98,8 +108,8 @@ class CategoryController extends Controller
     {
         return [
             'name.required' => 'Nama kategori wajib diisi.',
-            'name.unique'   => 'Kategori dengan nama tersebut sudah tersedia.',
-            'name.max'      => 'Nama kategori maksimal 100 karakter.',
+            'name.unique' => 'Kategori dengan nama tersebut sudah tersedia.',
+            'name.max' => 'Nama kategori maksimal 100 karakter.',
         ];
     }
 }

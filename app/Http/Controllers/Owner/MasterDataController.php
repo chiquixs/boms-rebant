@@ -10,7 +10,9 @@ use App\Models\ProductMaterial;
 use App\Models\RawMaterial;
 use App\Models\Supplier;
 use App\Models\SupplierMaterial;
+use App\Support\BomsCache;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class MasterDataController extends Controller
@@ -20,7 +22,9 @@ class MasterDataController extends Controller
      */
     public function index(): View
     {
-        return view('owner.master-data.index');
+        return view('owner.master-data.index', [
+            'initialData' => $this->buildPayload(),
+        ]);
     }
 
     /**
@@ -28,57 +32,107 @@ class MasterDataController extends Controller
      */
     public function data(): JsonResponse
     {
-        $productGroups = ProductGroup::with([
-            'category',
-            'products' => fn ($query) => $query->orderBy('sku'),
-        ])
-            ->orderBy('name')
-            ->get()
-            ->map(fn (ProductGroup $group): array => $this->formatProductGroup($group))
-            ->values();
+        return response()->json($this->buildPayload());
+    }
 
-        $totalVariants = (int) $productGroups->sum('variant_count');
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPayload(): array
+    {
+        return BomsCache::remember(
+            [BomsCache::DOMAIN_CATALOG, BomsCache::DOMAIN_MATERIALS],
+            'owner_master_data',
+            function (): array {
+                $categoriesRaw = Category::orderBy('name')->get();
+                $categoriesById = $categoriesRaw->keyBy('id');
 
-        $categories = Category::withCount(['productGroups', 'products'])
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Category $category): array => $this->formatCategory($category))
-            ->values();
+                $groupsRaw = ProductGroup::orderBy('name')->get();
+                $groupsById = $groupsRaw->keyBy('id');
 
-        $materials = RawMaterial::orderBy('name')
-            ->get()
-            ->map(fn (RawMaterial $material): array => $this->formatMaterial($material))
-            ->values();
+                $productsByGroup = Product::orderBy('sku')->get()->groupBy('group_id');
+                $materialsRaw = RawMaterial::orderBy('name')->get();
+                $materialsById = $materialsRaw->keyBy('id');
 
-        $bom = ProductMaterial::with(['group', 'rawMaterial'])
-            ->orderBy('group_id')
-            ->orderBy('id')
-            ->get()
-            ->map(fn (ProductMaterial $item): array => $this->formatBom($item))
-            ->values();
+                $bomsRaw = ProductMaterial::orderBy('group_id')->orderBy('id')->get();
+                $suppliersRaw = Supplier::orderBy('name')->get();
+                $supplierMaterialsBySupplier = SupplierMaterial::all()->groupBy('supplier_id');
 
-        $suppliers = Supplier::with(['materials.rawMaterial'])
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Supplier $supplier): array => $this->formatSupplier($supplier))
-            ->values();
+                $groupCountsByCategory = [];
+                $variantCountsByCategory = [];
+                foreach ($groupsRaw as $group) {
+                    if ($group->category_id !== null) {
+                        $catId = (int) $group->category_id;
+                        $groupCountsByCategory[$catId] = ($groupCountsByCategory[$catId] ?? 0) + 1;
+                        $variantCountsByCategory[$catId] = ($variantCountsByCategory[$catId] ?? 0) + ($productsByGroup[$group->id] ?? collect())->count();
+                    }
+                }
 
-        return response()->json([
-            'summary' => [
-                'products' => $productGroups->count(),
-                'product_variants' => $totalVariants,
-                'categories' => $categories->count(),
-                'materials' => $materials->count(),
-                'suppliers' => $suppliers->count(),
-            ],
-            'datasets' => [
-                'products' => $productGroups,
-                'categories' => $categories,
-                'materials' => $materials,
-                'bom' => $bom,
-                'suppliers' => $suppliers,
-            ],
-        ]);
+                $productGroups = $groupsRaw
+                    ->map(function (ProductGroup $group) use ($categoriesById, $productsByGroup): array {
+                        $group->setRelation('category', $categoriesById[$group->category_id] ?? null);
+                        $group->setRelation('products', $productsByGroup[$group->id] ?? collect());
+
+                        return $this->formatProductGroup($group);
+                    })
+                    ->values();
+
+                $totalVariants = (int) $productGroups->sum('variant_count');
+
+                $categories = $categoriesRaw
+                    ->map(function (Category $category) use ($groupCountsByCategory, $variantCountsByCategory): array {
+                        $category->setAttribute('product_groups_count', $groupCountsByCategory[$category->id] ?? 0);
+                        $category->setAttribute('products_count', $variantCountsByCategory[$category->id] ?? 0);
+
+                        return $this->formatCategory($category);
+                    })
+                    ->values();
+
+                $materials = $materialsRaw
+                    ->map(fn (RawMaterial $material): array => $this->formatMaterial($material))
+                    ->values();
+
+                $bom = $bomsRaw
+                    ->map(function (ProductMaterial $item) use ($groupsById, $materialsById): array {
+                        $item->setRelation('group', $groupsById[$item->group_id] ?? null);
+                        $item->setRelation('rawMaterial', $materialsById[$item->raw_material_id] ?? null);
+
+                        return $this->formatBom($item);
+                    })
+                    ->values();
+
+                $suppliers = $suppliersRaw
+                    ->map(function (Supplier $supplier) use ($supplierMaterialsBySupplier, $materialsById): array {
+                        /** @var Collection<int, SupplierMaterial> $rows */
+                        $rows = ($supplierMaterialsBySupplier[$supplier->id] ?? collect())->map(function (SupplierMaterial $sm) use ($materialsById): SupplierMaterial {
+                            $sm->setRelation('rawMaterial', $materialsById[$sm->raw_material_id] ?? null);
+
+                            return $sm;
+                        });
+                        $supplier->setRelation('materials', $rows);
+
+                        return $this->formatSupplier($supplier);
+                    })
+                    ->values();
+
+                return [
+                    'summary' => [
+                        'products' => $productGroups->count(),
+                        'product_variants' => $totalVariants,
+                        'categories' => $categories->count(),
+                        'materials' => $materials->count(),
+                        'suppliers' => $suppliers->count(),
+                    ],
+                    'datasets' => [
+                        'products' => $productGroups->all(),
+                        'categories' => $categories->all(),
+                        'materials' => $materials->all(),
+                        'bom' => $bom->all(),
+                        'suppliers' => $suppliers->all(),
+                    ],
+                ];
+            }
+        );
     }
 
     /**

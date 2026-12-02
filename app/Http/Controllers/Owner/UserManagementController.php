@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\BomsCache;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -42,10 +43,13 @@ class UserManagementController extends Controller
     /**
      * Tampilkan halaman User & Access Management.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
+        $payload = $this->buildPayload($request->user()?->id);
+
         return view('owner.user-management.index', [
-            'lastUpdated' => $this->lastUpdatedLabel(),
+            'lastUpdated' => $payload['last_updated'],
+            'initialData' => $payload,
         ]);
     }
 
@@ -54,18 +58,35 @@ class UserManagementController extends Controller
      */
     public function data(Request $request): JsonResponse
     {
-        $users = User::with('role')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->get()
-            ->map(fn (User $user): array => $this->formatUser($user))
-            ->values();
+        return response()->json($this->buildPayload($request->user()?->id));
+    }
 
-        return response()->json([
-            'users' => $users,
-            'summary' => $this->buildSummary($users->all()),
-            'last_updated' => $this->lastUpdatedLabel(),
-            'current_user_id' => $request->user()?->id,
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPayload(?int $currentUserId): array
+    {
+        $shared = BomsCache::remember(
+            BomsCache::DOMAIN_USERS,
+            'owner_user_management',
+            function (): array {
+                $users = User::with('role')
+                    ->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->get()
+                    ->map(fn (User $user): array => $this->formatUser($user))
+                    ->values();
+
+                return [
+                    'users' => $users->all(),
+                    'summary' => $this->buildSummary($users->all()),
+                    'last_updated' => $this->lastUpdatedLabel(),
+                ];
+            }
+        );
+
+        return array_merge($shared, [
+            'current_user_id' => $currentUserId,
         ]);
     }
 

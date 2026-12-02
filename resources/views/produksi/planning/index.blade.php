@@ -1906,8 +1906,23 @@
             render();
         }
 
+        const INITIAL_PRODUCTS = @json($initialProducts ?? null);
+        const INITIAL_REQUESTS = @json($initialRequests ?? null);
+
         syncSearchClear();
-        loadData();
+
+        if (Array.isArray(INITIAL_PRODUCTS) && Array.isArray(INITIAL_REQUESTS)) {
+            state.products = INITIAL_PRODUCTS;
+            state.requests = INITIAL_REQUESTS;
+            compute();
+            fillCategoryFilter();
+            state.loading = false;
+            state.failed = false;
+            renderSummary();
+            render();
+        } else {
+            loadData();
+        }
 
     })();
 </script>
