@@ -201,7 +201,8 @@
                 </a>
             </div>
 
-            <div class="owner-product-list">
+            {{-- DIUBAH: ditambah id="ownerProductList" --}}
+            <div class="owner-product-list" id="ownerProductList">
                 @forelse ($topProducts as $index => $p)
                 <div class="owner-product-item">
                     <span class="owner-product-rank">{{ $index + 1 }}</span>
@@ -238,6 +239,9 @@
                 </p>
                 @endforelse
             </div>
+
+            {{-- DITAMBAH: pagination produk terlaris --}}
+            <div class="owner-product-pager" id="ownerProductPager" hidden></div>
         </div>
 
     </div>
@@ -734,6 +738,66 @@
                 e.stopPropagation();
             });
         }
+    })();
+</script>
+
+{{-- DITAMBAH: pagination Produk Terlaris (5 per halaman) --}}
+<script>
+    (function() {
+        'use strict';
+
+        const list = document.getElementById('ownerProductList');
+        const pager = document.getElementById('ownerProductPager');
+        if (!list || !pager) return;
+
+        const PER_PAGE = 5;
+        const items = Array.from(list.querySelectorAll('.owner-product-item'));
+        const total = items.length;
+        const pages = Math.ceil(total / PER_PAGE);
+        let page = 1;
+
+        function render() {
+            const start = (page - 1) * PER_PAGE;
+            const end = Math.min(start + PER_PAGE, total);
+
+            items.forEach(function(el, i) {
+                el.classList.toggle('is-hidden', i < start || i >= end);
+                el.classList.toggle('is-last', i === end - 1);
+            });
+
+            if (pages <= 1) {
+                pager.hidden = true;
+                return;
+            }
+
+            let html = '<span class="owner-product-pager-info">' +
+                (start + 1) + '–' + end + ' dari ' + total + ' produk</span>' +
+                '<div class="owner-product-pager-controls">' +
+                '<button type="button" class="owner-pager-btn" data-page="' + (page - 1) + '"' +
+                (page === 1 ? ' disabled' : '') + ' aria-label="Sebelumnya">‹</button>';
+
+            for (let p = 1; p <= pages; p++) {
+                html += '<button type="button" class="owner-pager-btn' +
+                    (p === page ? ' active' : '') + '" data-page="' + p + '"' +
+                    (p === page ? ' aria-current="page"' : '') + '>' + p + '</button>';
+            }
+
+            html += '<button type="button" class="owner-pager-btn" data-page="' + (page + 1) + '"' +
+                (page === pages ? ' disabled' : '') + ' aria-label="Berikutnya">›</button></div>';
+
+            pager.innerHTML = html;
+            pager.hidden = false;
+        }
+
+        pager.addEventListener('click', function(e) {
+            const btn = e.target.closest('.owner-pager-btn');
+            if (!btn || btn.disabled) return;
+
+            page = Math.min(Math.max(parseInt(btn.dataset.page, 10), 1), pages);
+            render();
+        });
+
+        render();
     })();
 </script>
 @endpush

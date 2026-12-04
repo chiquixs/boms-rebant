@@ -249,3 +249,51 @@
         });
     });
 })();
+
+/* =========================
+   TOGGLE SIDEBAR
+========================= */
+
+(() => {
+    const KEY = 'rebantSidebarCollapsed';
+
+    const readState = () => {
+        try {
+            return localStorage.getItem(KEY) === '1';
+        } catch (e) {
+            return false;
+        }
+    };
+
+    const saveState = (collapsed) => {
+        try {
+            localStorage.setItem(KEY, collapsed ? '1' : '0');
+        } catch (e) {}
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const button = document.getElementById('sidebarToggle');
+        if (!button) return;
+
+        const body = document.body;
+
+        const apply = (collapsed) => {
+            body.classList.toggle('sidebar-collapsed', collapsed);
+            button.setAttribute('aria-expanded', String(!collapsed));
+        };
+
+        // kondisi awal tanpa animasi
+        body.classList.add('sidebar-booting');
+        apply(readState());
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => body.classList.remove('sidebar-booting'));
+        });
+
+        button.addEventListener('click', () => {
+            const collapsed = !body.classList.contains('sidebar-collapsed');
+            apply(collapsed);
+            saveState(collapsed);
+        });
+    });
+})();
