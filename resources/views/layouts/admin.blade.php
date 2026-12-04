@@ -431,29 +431,22 @@
 
         <header class="topbar">
 
+        <button
+            type="button"
+            class="sidebar-toggle"
+            id="sidebarToggle"
+            aria-label="Tampilkan atau sembunyikan sidebar"
+            aria-expanded="true"
+        >
+            <svg width="20" height="20" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+        </button>
+
             <div class="topbar-title">
                 <span>Business Operation Management System</span>
-            </div>
-
-            <div class="topbar-actions">
-
-                <button class="notification-button">
-
-                    <svg width="20" height="20"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="1.8">
-
-                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
-                        <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
-
-                    </svg>
-
-                    <span class="notification-dot"></span>
-
-                </button>
-
             </div>
 
         </header>

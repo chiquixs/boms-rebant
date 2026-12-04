@@ -823,3 +823,290 @@ a.dashboard-procurement-item {
     text-decoration: none;
     color: inherit;
 }
+
+/* =========================================================
+   INTERAKTIF + RESPONSIVE
+========================================================= */
+
+/* ---------- Focus ---------- */
+
+.dashboard-summary-card:focus-visible,
+.dashboard-view-all:focus-visible,
+.dashboard-order-id:focus-visible,
+a.dashboard-procurement-item:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+/* ---------- Kartu ringkasan ---------- */
+
+.dashboard-summary-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--green);
+    box-shadow: 0 8px 22px rgba(82, 106, 72, 0.12);
+}
+
+.dashboard-summary-icon {
+    transition: transform 0.2s ease;
+}
+
+.dashboard-summary-card:hover .dashboard-summary-icon {
+    transform: scale(1.08) rotate(-4deg);
+}
+
+/* ---------- Panel ---------- */
+
+.dashboard-card {
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--green);
+    box-shadow: 0 8px 22px rgba(82, 106, 72, 0.1);
+}
+
+/* ---------- Baris tabel & daftar ---------- */
+
+.dashboard-orders-table tbody tr,
+.dashboard-stock-item,
+.dashboard-procurement-item,
+.dashboard-activity-item {
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease;
+}
+
+.dashboard-orders-table tbody tr:hover,
+.dashboard-stock-item:hover,
+.dashboard-procurement-item:hover,
+.dashboard-activity-item:hover {
+    background: #F6FAF3;
+    box-shadow: inset 3px 0 0 var(--green);
+}
+
+/* ---------- Badge ---------- */
+
+.dashboard-platform,
+.dashboard-status,
+.dashboard-stock-status,
+.dashboard-procurement-status {
+    transition: transform 0.18s ease;
+}
+
+.dashboard-platform:hover,
+.dashboard-status:hover,
+.dashboard-stock-status:hover,
+.dashboard-procurement-status:hover {
+    transform: scale(1.05);
+}
+
+/* ---------- Link "Lihat semua" ---------- */
+
+.dashboard-view-all svg {
+    transition: transform 0.18s ease;
+}
+
+.dashboard-view-all:hover svg {
+    transform: translateX(3px);
+}
+
+/* ---------- Animasi masuk ---------- */
+
+.dashboard-header,
+.dashboard-summary-card,
+.dashboard-card {
+    animation: dashboard-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.dashboard-summary-card:nth-child(2) { animation-delay: 0.06s; }
+.dashboard-summary-card:nth-child(3) { animation-delay: 0.12s; }
+.dashboard-summary-card:nth-child(4) { animation-delay: 0.18s; }
+
+.dashboard-grid .dashboard-card:nth-child(1) { animation-delay: 0.22s; }
+.dashboard-grid .dashboard-card:nth-child(2) { animation-delay: 0.3s; }
+
+@keyframes dashboard-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+
+/* ---------- Responsive: tablet ---------- */
+
+@media (max-width: 800px) {
+
+    /* Tabel pesanan terbaru -> kartu */
+
+    .dashboard-table-wrapper {
+        overflow-x: visible;
+    }
+
+    .dashboard-orders-table {
+        min-width: 0;
+        display: block;
+    }
+
+    .dashboard-orders-table thead {
+        display: none;
+    }
+
+    .dashboard-orders-table tbody {
+        display: block;
+    }
+
+    .dashboard-orders-table tbody tr:has(.dashboard-order-id) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "id status"
+            "platform total";
+        gap: 10px 12px;
+
+        padding: 12px 15px;
+
+        border-bottom: 1px solid #EFF0ED;
+    }
+
+    .dashboard-orders-table tbody tr:has(.dashboard-order-id):last-child {
+        border-bottom: none;
+    }
+
+    .dashboard-orders-table tbody tr:has(.dashboard-order-id) td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: none;
+        font-size: 10px;
+    }
+
+    .dashboard-orders-table td:nth-child(1) { grid-area: id; align-self: center; }
+    .dashboard-orders-table td:nth-child(2) { grid-area: platform; justify-self: start; }
+    .dashboard-orders-table td:nth-child(3) { grid-area: total; justify-self: end; text-align: right; font-weight: 700; }
+    .dashboard-orders-table td:nth-child(4) { grid-area: status; justify-self: end; }
+
+    .dashboard-orders-table tbody tr:has(.dashboard-order-id) td:nth-child(2)::before,
+    .dashboard-orders-table tbody tr:has(.dashboard-order-id) td:nth-child(3)::before {
+        display: block;
+        margin-bottom: 3px;
+
+        color: var(--text-muted);
+        font-size: 8px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    .dashboard-orders-table tbody tr:has(.dashboard-order-id) td:nth-child(2)::before {
+        content: 'Platform';
+    }
+
+    .dashboard-orders-table tbody tr:has(.dashboard-order-id) td:nth-child(3)::before {
+        content: 'Total';
+    }
+
+    .dashboard-order-id {
+        font-size: 11px;
+    }
+
+    /* baris "belum ada pesanan" */
+
+    .dashboard-orders-table tbody tr:not(:has(.dashboard-order-id)) td {
+        display: block;
+        font-size: 11px;
+        color: var(--text-muted);
+    }
+
+    /* Kartu ringkasan 2 kolom */
+
+    .dashboard-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-summary-card {
+        padding-right: 30px;
+    }
+}
+
+
+/* ---------- Responsive: mobile ---------- */
+
+@media (max-width: 480px) {
+
+    .dashboard-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-date {
+        width: 100%;
+        align-self: stretch;
+        justify-content: center;
+    }
+
+    .dashboard-stock-info strong,
+    .dashboard-procurement-left strong,
+    .dashboard-activity-top strong {
+        font-size: 10px;
+    }
+
+    .dashboard-stock-info span,
+    .dashboard-procurement-left span,
+    .dashboard-activity-content p,
+    .dashboard-activity-top span {
+        font-size: 9px;
+    }
+
+    .dashboard-card-header h2 {
+        font-size: 14px;
+    }
+
+    .dashboard-card-header p,
+    .dashboard-view-all {
+        font-size: 9px;
+    }
+
+    .dashboard-stock-status,
+    .dashboard-procurement-status,
+    .dashboard-status,
+    .dashboard-platform {
+        font-size: 8px;
+    }
+
+    /* aktivitas: teks boleh turun baris, tidak terpotong */
+
+    .dashboard-activity-content p {
+        white-space: normal;
+    }
+}
+
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .dashboard-header,
+    .dashboard-summary-card,
+    .dashboard-card {
+        animation: none !important;
+    }
+
+    .dashboard-summary-card:hover,
+    .dashboard-card:hover,
+    .dashboard-summary-card:hover .dashboard-summary-icon,
+    .dashboard-platform:hover,
+    .dashboard-status:hover,
+    .dashboard-stock-status:hover,
+    .dashboard-procurement-status:hover,
+    .dashboard-view-all:hover svg {
+        transform: none;
+    }
+}

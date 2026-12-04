@@ -110,7 +110,8 @@
                     <span>Owner</span>
                 </div>
 
-                <a href="#" class="owner-logout" title="Logout">
+                <a href="#" class="owner-logout" title="Logout"
+                   onclick="event.preventDefault(); document.getElementById('ownerLogoutForm').submit();">
                     <svg width="18" height="18" viewBox="0 0 24 24"
                          fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -129,27 +130,25 @@
     <main class="admin-main owner-main">
 
         <header class="topbar owner-topbar">
+            <button
+                type="button"
+                class="sidebar-toggle"
+                id="sidebarToggle"
+                aria-label="Tampilkan atau sembunyikan sidebar"
+                aria-expanded="true"
+            >
+                <svg width="20" height="20" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
 
             <div class="topbar-title">
                 <span>Business Operation Management System</span>
             </div>
 
             <div class="owner-topbar-actions">
-
-
-
-                <button type="button" class="notification-button"
-                        aria-label="Notifications">
-                    <svg width="20" height="20" viewBox="0 0 24 24"
-                         fill="none" stroke="currentColor" stroke-width="1.8"
-                         stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
-                        <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
-                    </svg>
-                    <span class="notification-dot"></span>
-                </button>
-
-                <div class="owner-topbar-avatar">O</div>
 
             </div>
 
