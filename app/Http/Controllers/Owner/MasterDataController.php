@@ -273,6 +273,7 @@ class MasterDataController extends Controller
                 ['label' => 'Ukuran Lembar', 'value' => $sheetSize],
                 ['label' => 'Satuan', 'value' => $material->unit],
                 ['label' => 'Stok Tersedia', 'value' => $this->formatNumber($material->current_stock).' '.$material->unit],
+                ...($material->isSheet() ? [['label' => 'Sisa Lembar Aktif', 'value' => $this->formatNumber($material->opened_stock ?? 0).' '.$material->unit]] : []),
                 ['label' => 'Stok Minimum', 'value' => $this->formatNumber($material->safety_stock).' '.$material->unit],
                 ['label' => 'Target Stok', 'value' => $this->formatNumber($material->target_stock).' '.$material->unit],
                 ['label' => 'Reorder Point', 'value' => $this->formatNumber($material->reorder_point).' '.$material->unit],

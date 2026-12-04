@@ -555,11 +555,122 @@
         }
 
         function isSheetMaterial(material) {
-            return material.usage_method === 'AREA' && material.piece_length_cm && material.piece_width_cm;
+            return Boolean(material && (material.is_sheet || material.material_type === 'SHEET' || (material.usage_method === 'AREA' && material.piece_length_cm && material.piece_width_cm)));
+        }
+
+        function hasSheetDimensions(material) {
+            return Boolean(material && material.piece_length_cm && material.piece_width_cm && material.sheet_length_cm && material.sheet_width_cm);
+        }
+
+        function simulateSheetAllocation(m, qtyUsed, qtyProduced, extraSheets) {
+            const wholeAvailable = Math.floor(Math.max(0, Math.round((m.current_stock || 0) * 1000)) / 1000 + 0.000001);
+            const extraWhole = Math.max(0, parseInt(extraSheets || 0, 10) || 0);
+            const qtyMilli = Math.round(Math.max(0, qtyUsed || 0) * 1000);
+            const produced = Math.max(0, parseInt(qtyProduced || 0, 10) || 0);
+
+            const pieces = (m.remnants || [])
+                .map(function(v) {
+                    return Math.round(Number(v) * 1000);
+                })
+                .filter(function(v) {
+                    return v > 0;
+                })
+                .sort(function(a, b) {
+                    return a - b;
+                });
+
+            let sheetsForConsumption = 0;
+            let usedFromExistingMilli = 0;
+            const groups = [];
+
+            if (qtyMilli > 0) {
+                if (produced <= 1) {
+                    sheetsForConsumption += Math.floor(qtyMilli / 1000);
+                    const tail = qtyMilli % 1000;
+                    if (tail > 0) groups.push({ cut: tail, count: 1 });
+                } else {
+                    const base = Math.floor(qtyMilli / produced);
+                    const rem = qtyMilli % produced;
+                    if (rem > 0) {
+                        const larger = base + 1;
+                        sheetsForConsumption += rem * Math.floor(larger / 1000);
+                        const tailLarger = larger % 1000;
+                        if (tailLarger > 0) groups.push({ cut: tailLarger, count: rem });
+                    }
+                    const normalCount = produced - rem;
+                    if (normalCount > 0 && base > 0) {
+                        sheetsForConsumption += normalCount * Math.floor(base / 1000);
+                        const tailBase = base % 1000;
+                        if (tailBase > 0) groups.push({ cut: tailBase, count: normalCount });
+                    }
+                }
+            }
+
+            const pieceFlags = pieces.map(function(v) {
+                return { remaining: v, initial: true };
+            });
+
+            groups.forEach(function(g) {
+                let remCount = g.count;
+                const cut = g.cut;
+
+                for (let i = 0; i < pieceFlags.length && remCount > 0; i++) {
+                    const p = pieceFlags[i];
+                    if (p.remaining < cut) continue;
+                    const fit = Math.min(remCount, Math.floor(p.remaining / cut));
+                    if (fit <= 0) continue;
+                    const used = fit * cut;
+                    p.remaining -= used;
+                    remCount -= fit;
+                    if (p.initial) usedFromExistingMilli += used;
+                }
+
+                if (remCount > 0) {
+                    const perSheet = Math.floor(1000 / cut);
+                    const newSheets = Math.ceil(remCount / perSheet);
+                    sheetsForConsumption += newSheets;
+
+                    const fullSheets = Math.floor(remCount / perSheet);
+                    const fullLeftover = 1000 - (perSheet * cut);
+                    if (fullSheets > 0 && fullLeftover > 0) {
+                        for (let k = 0; k < fullSheets; k++) {
+                            pieceFlags.push({ remaining: fullLeftover, initial: false });
+                        }
+                    }
+
+                    const tailCount = remCount % perSheet;
+                    if (tailCount > 0) {
+                        const tailLeftover = 1000 - (tailCount * cut);
+                        if (tailLeftover > 0) {
+                            pieceFlags.push({ remaining: tailLeftover, initial: false });
+                        }
+                    }
+                }
+
+                pieceFlags.sort(function(a, b) {
+                    return a.remaining - b.remaining;
+                });
+            });
+
+            const totalSheets = sheetsForConsumption + extraWhole;
+            const afterOpenedMilli = pieceFlags.reduce(function(acc, p) {
+                return acc + (p.remaining > 0 ? p.remaining : 0);
+            }, 0);
+
+            return {
+                sufficient: totalSheets <= wholeAvailable,
+                wholeAvailable: wholeAvailable,
+                sheetsForConsumption: sheetsForConsumption,
+                extraSheets: extraWhole,
+                totalSheetsFromWarehouse: totalSheets,
+                usedFromRemnants: round3(usedFromExistingMilli / 1000),
+                afterWhole: Math.max(0, wholeAvailable - totalSheets),
+                afterOpened: round3(afterOpenedMilli / 1000)
+            };
         }
 
         function theoreticalNeedOf(material) {
-            return material.qty_per_unit * state.planQty;
+            return round3(material.qty_per_unit * state.planQty);
         }
 
         // Estimasi kebutuhan = qty_per_unit x sisa target produksi
@@ -569,13 +680,33 @@
         }
 
         function isShort(material) {
+            if (isSheetMaterial(material)) {
+                return !simulateSheetAllocation(material, needOf(material), state.planQty, 0).sufficient;
+            }
+
             return needOf(material) > material.current_stock;
         }
 
-        function formatUsageHint(m) {
+        function formatUsageHint(m, customQty, customExtra) {
+            const qtyUsed = customQty !== undefined ? customQty : needOf(m);
+            const extra = customExtra !== undefined ? customExtra : 0;
+
             if (isSheetMaterial(m)) {
-                return 'Estimasi konsumsi ' + fmt(theoreticalNeedOf(m)) + ' ' + m.unit +
-                    ' (' + fmt(piecesNeeded(m)) + ' potongan) \u00B7 rekomendasi ambil ' + fmt(needOf(m)) + ' ' + m.unit + ' utuh';
+                const sim = simulateSheetAllocation(m, qtyUsed, state.planQty, extra);
+                const basePart = 'Rekomendasi BOM: ' + fmt(theoreticalNeedOf(m)) + ' ' + m.unit +
+                    ' (' + fmt(piecesNeeded(m)) + ' potongan)';
+
+                if (qtyUsed <= 0 && extra <= 0) {
+                    return basePart + '.';
+                }
+
+                if (sim.totalSheetsFromWarehouse === 0) {
+                    return basePart + ' \u00B7 Terpakai dari sisa aktif (0 ' + m.unit + ' utuh; sisa aktif jadi ' + fmt(sim.afterOpened) + ' ' + m.unit + ').';
+                }
+
+                return basePart + ' \u00B7 Total potong gudang: ' + sim.totalSheetsFromWarehouse + ' ' + m.unit + ' utuh' +
+                    (extra > 0 ? ' (termasuk ' + extra + ' tambahan)' : '') +
+                    ' \u00B7 sisa aktif baru: ' + fmt(sim.afterOpened) + ' ' + m.unit + '.';
             }
 
             if (m.is_discrete) {
@@ -583,7 +714,7 @@
                     ' \u00B7 disarankan ambil ' + fmt(needOf(m)) + ' ' + m.unit + ' utuh';
             }
 
-            return 'Estimasi: ' + fmt(needOf(m)) + ' ' + m.unit;
+            return 'Estimasi BOM (' + fmt(m.qty_per_unit) + ' \u00D7 ' + state.planQty + '): ' + fmt(needOf(m)) + ' ' + m.unit;
         }
 
 
@@ -725,7 +856,7 @@
                 const practical = needOf(m);
                 const isSheet = isSheetMaterial(m);
 
-                const sizeInfo = isSheet ?
+                const sizeInfo = hasSheetDimensions(m) ?
                     '<br><small style="color:#8A8D86;">Potongan: ' + fmt(m.piece_length_cm) + '\u00D7' + fmt(m.piece_width_cm) +
                     ' cm' + (m.piece_count > 1 ? ' \u00D7' + m.piece_count : '') +
                     ' &middot; 1 lembar = ' + fmt(m.sheet_length_cm) + '\u00D7' + fmt(m.sheet_width_cm) + ' cm' +
@@ -733,23 +864,37 @@
                     '';
 
                 let needCell;
+                let stockCell;
 
                 if (isSheet) {
+                    const sim = simulateSheetAllocation(m, practical, state.planQty, 0);
+                    const sheetAction = practical <= 0 ?
+                        '' :
+                        (sim.totalSheetsFromWarehouse === 0 ?
+                            '<div style="margin-top:4px;"><span class="pe-pill-take" style="background:#E3EFE0;color:#47683D;">Pakai sisa aktif (0 utuh)</span></div>' :
+                            '<div style="margin-top:4px;"><span class="pe-pill-take">Buka ' + fmt(sim.totalSheetsFromWarehouse) + ' ' + esc(m.unit) + ' utuh</span></div>');
+
                     needCell =
-                        '<div><strong>' + fmt(theoretical) + ' ' + esc(m.unit) + '</strong> <small style="color:#8A8D86;">(estimasi konsumsi)</small></div>' +
+                        '<div><strong>' + fmt(theoretical) + ' ' + esc(m.unit) + '</strong> <small style="color:#8A8D86;">(estimasi BOM)</small></div>' +
                         '<div><small>' + fmt(piecesNeeded(m)) + ' potongan</small></div>' +
-                        '<div style="margin-top:4px;"><span class="pe-pill-take">Ambil: ' + fmt(practical) + ' ' + esc(m.unit) + ' utuh</span></div>';
-                } else if (m.is_discrete) {
-                    needCell = fmt(practical) + ' ' + esc(m.unit);
+                        sheetAction;
+
+                    const remnantList = (m.remnants || []).map(fmt).join(', ');
+                    stockCell = '<strong>' + fmt(m.current_stock) + ' ' + esc(m.unit) + ' utuh</strong>' +
+                        ((m.opened_stock || 0) > 0 ?
+                            '<br><small style="color:#6E716B;">Sisa aktif: ' + fmt(m.opened_stock) + ' ' + esc(m.unit) +
+                            (remnantList ? ' (' + esc(remnantList) + ')' : '') + '</small>' :
+                            '');
                 } else {
                     needCell = fmt(practical) + ' ' + esc(m.unit);
+                    stockCell = fmt(m.current_stock) + ' ' + esc(m.unit);
                 }
 
                 return '<tr>' +
                     '<td class="pe-col-no">' + (i + 1) + '</td>' +
                     '<td>' + esc(m.name) + sizeInfo + '</td>' +
                     '<td>' + needCell + '</td>' +
-                    '<td>' + fmt(m.current_stock) + ' ' + esc(m.unit) + '</td>' +
+                    '<td>' + stockCell + '</td>' +
                     '<td class="pe-col-status"><span class="pe-status ' + (short ? 'low' : 'ok') + '">' +
                     (short ? 'Kurang' : 'Cukup') + '</span></td>' +
                     '</tr>';
@@ -762,6 +907,11 @@
             els.shortage.hidden = shortList.length === 0;
 
             els.shortageText.textContent = 'Kekurangan ' + shortList.map(function(m) {
+                if (isSheetMaterial(m)) {
+                    const sim = simulateSheetAllocation(m, needOf(m), state.planQty, 0);
+                    return m.name + ' sebanyak ' + fmt(Math.max(0, sim.totalSheetsFromWarehouse - sim.wholeAvailable)) + ' ' + m.unit + ' utuh';
+                }
+
                 return m.name + ' sebanyak ' + fmt(round3(needOf(m) - m.current_stock)) + ' ' + m.unit;
             }).join(', ') + '.';
         }
@@ -777,13 +927,25 @@
                 const prefill = needOf(m);
                 const step = m.is_discrete ? '1' : 'any';
                 const inputMode = m.is_discrete ? 'numeric' : 'decimal';
-                const hintText = formatUsageHint(m);
+                const hintText = formatUsageHint(m, prefill, 0);
+                const extraField = isSheetMaterial(m) ?
+                    '<div style="margin-top:8px;">' +
+                    '<small style="display:block;color:#6E716B;font-size:10px;margin-bottom:4px;">Papan Tambahan (Rusak / Ulang)</small>' +
+                    '<div class="pe-input-group">' +
+                    '<input type="number" class="pe-extra-input" min="0" step="1" inputmode="numeric"' +
+                    ' id="peExtra' + m.raw_material_id + '"' +
+                    ' data-extra-for="' + m.raw_material_id + '"' +
+                    ' value="0">' +
+                    '<span>' + esc(m.unit) + ' utuh</span>' +
+                    '</div>' +
+                    '</div>' :
+                    '';
 
                 return '<div class="pe-usage-row">' +
                     '<label for="peUsage' + m.raw_material_id + '">' + esc(m.name) + '</label>' +
                     '<div>' +
                     '<div class="pe-input-group">' +
-                    '<input type="number" min="0" step="' + step + '" inputmode="' + inputMode + '"' +
+                    '<input type="number" class="pe-usage-input" min="0" step="' + step + '" inputmode="' + inputMode + '"' +
                     ' id="peUsage' + m.raw_material_id + '"' +
                     ' data-material-id="' + m.raw_material_id + '"' +
                     ' data-discrete="' + (m.is_discrete ? '1' : '0') + '"' +
@@ -791,7 +953,8 @@
                     ' value="' + prefill + '">' +
                     '<span>' + esc(m.unit) + '</span>' +
                     '</div>' +
-                    '<small class="pe-hint">' + esc(hintText) + '</small>' +
+                    extraField +
+                    '<small class="pe-hint" data-hint-for="' + m.raw_material_id + '">' + esc(hintText) + '</small>' +
                     '<small class="pe-field-error" data-error-for="' + m.raw_material_id + '" hidden></small>' +
                     '</div>' +
                     '</div>';
@@ -839,19 +1002,23 @@
             renderCheckTable();
 
             // Update hint & prefill tiap input bahan — prefill HANYA kalau user belum pernah edit manual
-            els.usageList.querySelectorAll('input').forEach(function(input) {
+            els.usageList.querySelectorAll('.pe-usage-input').forEach(function(input) {
 
                 const material = state.materials.find(function(m) {
                     return String(m.raw_material_id) === input.dataset.materialId;
                 });
 
-                const hintEl = input.closest('.pe-usage-row').querySelector('.pe-hint');
-
-                hintEl.textContent = formatUsageHint(material);
+                const rowEl = input.closest('.pe-usage-row');
+                const extraInput = rowEl.querySelector('.pe-extra-input');
+                const extraVal = extraInput ? Number(extraInput.value.trim() || 0) : 0;
+                const hintEl = rowEl.querySelector('.pe-hint');
 
                 if (input.dataset.touched !== '1') {
                     input.value = needOf(material);
                 }
+
+                const currentVal = Number(input.value.trim() || 0);
+                hintEl.textContent = formatUsageHint(material, isFinite(currentVal) ? currentVal : 0, isFinite(extraVal) ? extraVal : 0);
             });
         }
 
@@ -1003,47 +1170,7 @@
 
             const usages = [];
 
-            // Pemakaian aktual
-            els.usageList.querySelectorAll('input').forEach(function(input) {
-
-                const material = state.materials.find(function(m) {
-                    return String(m.raw_material_id) === input.dataset.materialId;
-                });
-
-                const raw = input.value.trim();
-                const value = Number(raw);
-
-                let message = '';
-
-                if (raw === '') {
-                    message = 'Wajib diisi.';
-                } else if (!isFinite(value) || value < 0) {
-                    message = 'Isi angka 0 atau lebih.';
-                } else if (value > 0 && round3(value) <= 0) {
-                    message = 'Jumlah pemakaian minimal 0,001 ' + material.unit + '.';
-                } else if (material.is_discrete && !Number.isInteger(value)) {
-                    message = 'Satuan ' + material.unit + ' harus bilangan bulat (tidak bisa pecahan).';
-                } else if (value > material.current_stock) {
-                    message = 'Melebihi stok tersedia (' + fmt(material.current_stock) + ' ' + material.unit + ').';
-                }
-
-                if (message) {
-
-                    setUsageError(input, message);
-
-                    if (!firstInvalid) firstInvalid = input;
-
-                    return;
-                }
-
-                usages.push({
-                    raw_material_id: material.raw_material_id,
-                    qty_planned: needOf(material),
-                    qty_used: value
-                });
-            });
-
-            // Hasil produksi
+            // Hasil produksi (dibaca dulu agar simulasi sheet di validasi akurat terhadap jumlah sesi ini)
             const rawQty = els.qty.value.trim();
             const qty = Number(rawQty);
 
@@ -1063,8 +1190,67 @@
                 els.qtyError.textContent = qtyMessage;
                 els.qtyError.hidden = false;
 
-                if (!firstInvalid) firstInvalid = els.qty;
+                firstInvalid = els.qty;
             }
+
+            const sessionQtyForSim = (rawQty !== '' && Number.isInteger(qty) && qty >= 0) ? Math.min(qty, state.remaining) : state.planQty;
+
+            // Pemakaian aktual
+            els.usageList.querySelectorAll('.pe-usage-input').forEach(function(input) {
+
+                const material = state.materials.find(function(m) {
+                    return String(m.raw_material_id) === input.dataset.materialId;
+                });
+
+                const rowEl = input.closest('.pe-usage-row');
+                const extraInput = rowEl.querySelector('.pe-extra-input');
+                const rawExtra = extraInput ? extraInput.value.trim() : '0';
+                const extraVal = rawExtra === '' ? 0 : Number(rawExtra);
+
+                const raw = input.value.trim();
+                const value = Number(raw);
+
+                let message = '';
+
+                if (raw === '') {
+                    message = 'Wajib diisi.';
+                } else if (!isFinite(value) || value < 0) {
+                    message = 'Isi angka 0 atau lebih.';
+                } else if (value > 0 && round3(value) <= 0) {
+                    message = 'Jumlah pemakaian minimal 0,001 ' + material.unit + '.';
+                } else if (material.is_discrete && !Number.isInteger(value)) {
+                    message = 'Satuan ' + material.unit + ' harus bilangan bulat (tidak bisa pecahan).';
+                } else if (extraInput && (!Number.isInteger(extraVal) || extraVal < 0)) {
+                    message = 'Papan tambahan harus berupa bilangan bulat 0 atau lebih.';
+                } else if (isSheetMaterial(material)) {
+                    const sim = simulateSheetAllocation(material, value, sessionQtyForSim, extraVal);
+                    if (!sim.sufficient) {
+                        message = 'Stok utuh ' + material.name + ' tidak cukup: butuh ' + sim.totalSheetsFromWarehouse +
+                            ' ' + material.unit + ' utuh, tersedia ' + sim.wholeAvailable + ' ' + material.unit + ' utuh.';
+                    }
+                } else if (value > material.current_stock) {
+                    message = 'Melebihi stok tersedia (' + fmt(material.current_stock) + ' ' + material.unit + ').';
+                }
+
+                if (message) {
+
+                    setUsageError(input, message);
+                    if (extraInput && (!Number.isInteger(extraVal) || extraVal < 0)) {
+                        extraInput.closest('.pe-input-group').classList.add('invalid');
+                    }
+
+                    if (!firstInvalid) firstInvalid = input;
+
+                    return;
+                }
+
+                usages.push({
+                    raw_material_id: material.raw_material_id,
+                    qty_planned: needOf(material),
+                    qty_used: value,
+                    extra_sheets: extraInput ? extraVal : 0
+                });
+            });
 
             if (firstInvalid) {
 
@@ -1207,6 +1393,15 @@
             if (state.reported) return;
 
             const items = state.materials.filter(isShort).map(function(m) {
+                if (isSheetMaterial(m)) {
+                    const sim = simulateSheetAllocation(m, needOf(m), state.planQty, 0);
+                    return {
+                        raw_material_id: m.raw_material_id,
+                        qty_needed: sim.totalSheetsFromWarehouse,
+                        qty_available: sim.wholeAvailable
+                    };
+                }
+
                 return {
                     raw_material_id: m.raw_material_id,
                     qty_needed: needOf(m),
@@ -1280,8 +1475,24 @@
         els.content.addEventListener('input', function(event) {
             state.dirty = true;
 
-            if (event.target.matches('#peUsageList input')) {
+            if (event.target.matches('#peUsageList .pe-usage-input')) {
                 event.target.dataset.touched = '1';
+            }
+
+            if (event.target.matches('#peUsageList .pe-usage-input, #peUsageList .pe-extra-input')) {
+                const rowEl = event.target.closest('.pe-usage-row');
+                const mainInput = rowEl.querySelector('.pe-usage-input');
+                const extraInput = rowEl.querySelector('.pe-extra-input');
+                const material = state.materials.find(function(m) {
+                    return String(m.raw_material_id) === mainInput.dataset.materialId;
+                });
+                const hintEl = rowEl.querySelector('.pe-hint');
+
+                if (material && hintEl) {
+                    const val = Number(mainInput.value.trim() || 0);
+                    const ext = extraInput ? Number(extraInput.value.trim() || 0) : 0;
+                    hintEl.textContent = formatUsageHint(material, isFinite(val) ? val : 0, isFinite(ext) ? ext : 0);
+                }
             }
         });
 

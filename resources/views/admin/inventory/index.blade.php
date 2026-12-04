@@ -241,7 +241,12 @@
                                 <td>{{ $material->unit }}</td>
 
                                 <td class="inventory-stock-number {{ $isLow ? 'low-stock' : '' }}">
-                                    {{ rtrim(rtrim(number_format($material->current_stock, 3), '0'), '.') }}
+                                    {{ rtrim(rtrim(number_format($material->current_stock, 3), '0'), '.') ?: '0' }}
+                                    @if ($material->isSheet() && (float) ($material->opened_stock ?? 0) > 0)
+                                        <small style="display:block;color:#6E716B;font-size:11px;font-weight:400;">
+                                            +{{ rtrim(rtrim(number_format($material->opened_stock, 3), '0'), '.') }} sisa aktif
+                                        </small>
+                                    @endif
                                 </td>
                                 <td class="inventory-stock-number">
                                     {{ rtrim(rtrim(number_format($material->safety_stock, 3), '0'), '.') }}
@@ -321,9 +326,18 @@
                             <td>{{ $h->activity }}</td>
 
                             <td>
-                                <span class="stock-change {{ $h->direction === 'in' ? 'in' : 'out' }}">
-                                    {{ $h->direction === 'in' ? '+' : '−' }}{{ abs($h->delta) }} {{ $h->unit }}
-                                </span>
+                                @php
+                                    $formattedDelta = rtrim(rtrim(number_format(abs($h->delta), 3, '.', ''), '0'), '.') ?: '0';
+                                @endphp
+                                @if ($h->delta == 0)
+                                    <span class="stock-change out" title="Dipakai dari sisa potongan aktif">
+                                        0 {{ $h->unit }} (pakai sisa)
+                                    </span>
+                                @else
+                                    <span class="stock-change {{ $h->direction === 'in' ? 'in' : 'out' }}">
+                                        {{ $h->direction === 'in' ? '+' : '−' }}{{ $formattedDelta }} {{ $h->unit }}
+                                    </span>
+                                @endif
                             </td>
 
                             <td>{{ $h->source }}</td>

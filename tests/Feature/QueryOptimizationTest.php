@@ -128,6 +128,7 @@ class QueryOptimizationTest extends TestCase
             $table->decimal('sheet_length_cm', 8, 2)->nullable();
             $table->decimal('sheet_width_cm', 8, 2)->nullable();
             $table->decimal('current_stock', 12, 3)->default(0);
+            $table->decimal('opened_stock', 12, 3)->default(0);
             $table->decimal('safety_stock', 12, 3)->default(0);
             $table->decimal('target_stock', 12, 3)->default(0);
             $table->decimal('avg_daily_usage', 12, 3)->default(0);
@@ -307,6 +308,14 @@ class QueryOptimizationTest extends TestCase
             $table->decimal('qty_after', 12, 3);
             $table->text('note')->nullable();
             $table->timestamp('created_at')->useCurrent();
+        });
+
+        Schema::create('raw_material_remnants', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('raw_material_id')->constrained('raw_materials')->cascadeOnDelete();
+            $table->decimal('remaining_qty', 12, 3);
+            $table->foreignId('production_log_material_id')->nullable()->constrained('production_log_materials')->nullOnDelete();
+            $table->timestamps();
         });
 
         Cache::flush();

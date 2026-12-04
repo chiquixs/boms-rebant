@@ -94,6 +94,7 @@ class MasterDataTest extends TestCase
             $table->decimal('sheet_length_cm', 8, 2)->nullable();
             $table->decimal('sheet_width_cm', 8, 2)->nullable();
             $table->decimal('current_stock', 12, 3)->default(0);
+            $table->decimal('opened_stock', 12, 3)->default(0);
             $table->decimal('safety_stock', 12, 3)->default(0);
             $table->decimal('target_stock', 12, 3)->default(0);
             $table->decimal('avg_daily_usage', 12, 3)->default(0);

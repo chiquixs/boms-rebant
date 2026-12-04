@@ -258,15 +258,103 @@
                 return;
             }
 
+            function simulateSheetNeed(m, qtyUsed, qtyProduced) {
+                const wholeAvailable = Math.floor(Math.max(0, Math.round((m.current_stock || 0) * 1000)) / 1000 + 0.000001);
+                const qtyMilli = Math.round(Math.max(0, qtyUsed || 0) * 1000);
+                const produced = Math.max(0, parseInt(qtyProduced || 0, 10) || 0);
+                const pieces = (m.remnants || [])
+                    .map(function(v) {
+                        return { remaining: Math.round(Number(v) * 1000) };
+                    })
+                    .filter(function(p) {
+                        return p.remaining > 0;
+                    })
+                    .sort(function(a, b) {
+                        return a.remaining - b.remaining;
+                    });
+
+                let sheets = 0;
+                const groups = [];
+                if (qtyMilli > 0) {
+                    if (produced <= 1) {
+                        sheets += Math.floor(qtyMilli / 1000);
+                        if (qtyMilli % 1000 > 0) groups.push({ cut: qtyMilli % 1000, count: 1 });
+                    } else {
+                        const base = Math.floor(qtyMilli / produced);
+                        const rem = qtyMilli % produced;
+                        if (rem > 0) {
+                            const larger = base + 1;
+                            sheets += rem * Math.floor(larger / 1000);
+                            if (larger % 1000 > 0) groups.push({ cut: larger % 1000, count: rem });
+                        }
+                        const norm = produced - rem;
+                        if (norm > 0 && base > 0) {
+                            sheets += norm * Math.floor(base / 1000);
+                            if (base % 1000 > 0) groups.push({ cut: base % 1000, count: norm });
+                        }
+                    }
+                }
+
+                groups.forEach(function(g) {
+                    let remCount = g.count;
+                    const cut = g.cut;
+
+                    for (let i = 0; i < pieces.length && remCount > 0; i++) {
+                        if (pieces[i].remaining < cut) continue;
+                        const fit = Math.min(remCount, Math.floor(pieces[i].remaining / cut));
+                        if (fit <= 0) continue;
+                        pieces[i].remaining -= fit * cut;
+                        remCount -= fit;
+                    }
+
+                    if (remCount > 0) {
+                        const perSheet = Math.floor(1000 / cut);
+                        sheets += Math.ceil(remCount / perSheet);
+                        const fullSheets = Math.floor(remCount / perSheet);
+                        const fullLeftover = 1000 - (perSheet * cut);
+                        if (fullSheets > 0 && fullLeftover > 0) {
+                            for (let k = 0; k < fullSheets; k++) pieces.push({ remaining: fullLeftover });
+                        }
+                        const tail = remCount % perSheet;
+                        if (tail > 0 && 1000 - (tail * cut) > 0) {
+                            pieces.push({ remaining: 1000 - (tail * cut) });
+                        }
+                    }
+                    pieces.sort(function(a, b) {
+                        return a.remaining - b.remaining;
+                    });
+                });
+
+                return {
+                    sheetsNeeded: sheets,
+                    short: sheets > wholeAvailable
+                };
+            }
+
             const rows = materials.map(function(m) {
                 const rawNeed = m.qty_per_unit * state.item.qty_requested;
                 const need = m.is_discrete ?
                     Math.ceil(rawNeed) :
                     Math.round(rawNeed * 1000) / 1000;
 
+                const isSheet = Boolean(m.is_sheet || m.material_type === 'SHEET');
+
+                if (isSheet) {
+                    const sim = simulateSheetNeed(m, need, state.item.qty_requested);
+                    return {
+                        material: m,
+                        isSheet: true,
+                        need: need,
+                        sheetsNeeded: sim.sheetsNeeded,
+                        short: sim.short
+                    };
+                }
+
                 return {
                     material: m,
+                    isSheet: false,
                     need: need,
+                    sheetsNeeded: need,
                     short: need > m.current_stock
                 };
             });
@@ -280,12 +368,18 @@
                 const m = row.material;
                 const need = row.need;
                 const short = row.short;
+                const needText = row.isSheet ?
+                    fmt(need) + ' ' + esc(m.unit) + (row.sheetsNeeded > 0 ? '<br><small style="color:#8A8D86;">Buka ' + row.sheetsNeeded + ' ' + esc(m.unit) + ' utuh</small>' : '<br><small style="color:#47683D;">Pakai sisa aktif</small>') :
+                    fmt(need) + ' ' + esc(m.unit);
+                const stockText = row.isSheet ?
+                    fmt(m.current_stock) + ' ' + esc(m.unit) + ' utuh' + ((m.opened_stock || 0) > 0 ? '<br><small style="color:#8A8D86;">Sisa aktif: ' + fmt(m.opened_stock) + ' ' + esc(m.unit) + '</small>' : '') :
+                    fmt(m.current_stock) + ' ' + esc(m.unit);
 
                 return '<tr>' +
                     '<td class="pe-col-no">' + (i + 1) + '</td>' +
                     '<td>' + esc(m.name) + '</td>' +
-                    '<td>' + fmt(need) + ' ' + esc(m.unit) + '</td>' +
-                    '<td>' + fmt(m.current_stock) + ' ' + esc(m.unit) + '</td>' +
+                    '<td>' + needText + '</td>' +
+                    '<td>' + stockText + '</td>' +
                     '<td class="pe-col-status"><span class="pe-status ' + (short ? 'low' : 'ok') + '">' +
                     (short ? 'Kurang' : 'Cukup') + '</span></td>' +
                     '</tr>';

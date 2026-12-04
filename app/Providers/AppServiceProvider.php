@@ -21,6 +21,7 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\RawMaterial;
 use App\Models\RawMaterialMovement;
+use App\Models\RawMaterialRemnant;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierMaterial;
@@ -56,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
             Category::class => [BomsCache::DOMAIN_CATALOG],
             Platform::class => [BomsCache::DOMAIN_CATALOG, BomsCache::DOMAIN_ORDERS],
             RawMaterial::class => [BomsCache::DOMAIN_MATERIALS, BomsCache::DOMAIN_INVENTORY],
+            RawMaterialRemnant::class => [BomsCache::DOMAIN_MATERIALS, BomsCache::DOMAIN_INVENTORY, BomsCache::DOMAIN_PRODUCTION],
             Supplier::class => [BomsCache::DOMAIN_MATERIALS, BomsCache::DOMAIN_PROCUREMENT],
             SupplierMaterial::class => [BomsCache::DOMAIN_MATERIALS, BomsCache::DOMAIN_PROCUREMENT],
             Order::class => [BomsCache::DOMAIN_ORDERS],
