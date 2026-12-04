@@ -39,8 +39,13 @@
     <div class="stock-history-summary">
         <div class="stock-history-summary-card primary">
             <span class="history-summary-label">Stok Saat Ini</span>
-            <strong class="history-summary-value">{{ rtrim(rtrim(number_format($material->current_stock, 3), '0'), '.') }}</strong>
-            <span class="history-summary-unit">{{ $material->unit }}</span>
+            <strong class="history-summary-value">{{ rtrim(rtrim(number_format($material->current_stock, 3), '0'), '.') ?: '0' }}</strong>
+            <span class="history-summary-unit">
+                {{ $material->unit }}
+                @if ($material->isSheet() && (float) ($material->opened_stock ?? 0) > 0)
+                    · +{{ rtrim(rtrim(number_format($material->opened_stock, 3), '0'), '.') }} sisa aktif
+                @endif
+            </span>
         </div>
 
         <div class="stock-history-summary-card">
@@ -148,13 +153,20 @@
                             <td>{{ $m->note ?? '—' }}</td>
 
                             <td>
-                                <span class="history-change {{ $delta >= 0 ? 'incoming' : 'outgoing' }}">
-                                    {{ $delta >= 0 ? '+' : '−' }}{{ rtrim(rtrim(number_format(abs($delta), 3), '0'), '.') }} {{ $material->unit }}
+                                @php
+                                    $formattedDelta = rtrim(rtrim(number_format(abs($delta), 3, '.', ''), '0'), '.') ?: '0';
+                                @endphp
+                                <span class="history-change {{ $delta > 0 ? 'incoming' : 'outgoing' }}">
+                                    @if ($delta == 0 && $m->movement_type === 'OUT')
+                                        0 {{ $material->unit }} (pakai sisa)
+                                    @else
+                                        {{ $delta >= 0 ? '+' : '−' }}{{ $formattedDelta }} {{ $material->unit }}
+                                    @endif
                                 </span>
                             </td>
 
                             <td class="history-balance">
-                                {{ rtrim(rtrim(number_format($m->qty_after, 3), '0'), '.') }} {{ $material->unit }}
+                                {{ rtrim(rtrim(number_format($m->qty_after, 3), '0'), '.') ?: '0' }} {{ $material->unit }}
                             </td>
                         </tr>
                         @empty

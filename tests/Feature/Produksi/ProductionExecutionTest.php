@@ -12,6 +12,7 @@ use App\Models\ProductMaterial;
 use App\Models\ProductStockMovement;
 use App\Models\RawMaterial;
 use App\Models\RawMaterialMovement;
+use App\Models\RawMaterialRemnant;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -98,6 +99,7 @@ class ProductionExecutionTest extends TestCase
             $table->decimal('sheet_length_cm', 8, 2)->nullable();
             $table->decimal('sheet_width_cm', 8, 2)->nullable();
             $table->decimal('current_stock', 12, 3)->default(0);
+            $table->decimal('opened_stock', 12, 3)->default(0);
             $table->decimal('safety_stock', 12, 3)->default(0);
             $table->decimal('target_stock', 12, 3)->default(0);
             $table->decimal('avg_daily_usage', 12, 3)->default(0);
@@ -224,6 +226,14 @@ class ProductionExecutionTest extends TestCase
             $table->decimal('qty_after', 12, 3);
             $table->text('note')->nullable();
             $table->timestamp('created_at')->useCurrent();
+        });
+
+        Schema::create('raw_material_remnants', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('raw_material_id')->constrained('raw_materials')->cascadeOnDelete();
+            $table->decimal('remaining_qty', 12, 3);
+            $table->foreignId('production_log_material_id')->nullable()->constrained('production_log_materials')->nullOnDelete();
+            $table->timestamps();
         });
 
         $productionRole = Role::create(['name' => 'produksi']);
@@ -465,9 +475,12 @@ class ProductionExecutionTest extends TestCase
             ->assertOk()
             ->assertSee('kurang dari jumlah yang diminta')
             ->assertSee('Laporan shortage telah tercatat dan dikirim ke Admin Procurement.')
+            ->assertSee('Papan Tambahan (Rusak / Ulang)')
+            ->assertSee('simulateSheetAllocation')
             ->assertSee('return row.short;', false)
             ->assertDontSee('Simulasi: laporan shortage belum tersimpan ke database.')
-            ->assertDontSee('Tetap selesaikan produksi?');
+            ->assertDontSee('Tetap selesaikan produksi?')
+            ->assertDontSee('Ambil: ');
     }
 
     public function test_product_without_bom_can_execute_with_empty_usages(): void
@@ -559,6 +572,24 @@ class ProductionExecutionTest extends TestCase
 
     public function test_discrete_fractional_usage_and_non_bom_material_are_rejected(): void
     {
+        $discreteBolt = RawMaterial::create([
+            'code' => 'BOLT-01',
+            'name' => 'Sekrup M4',
+            'unit' => 'pcs',
+            'material_type' => 'NON_SHEET',
+            'current_stock' => 50,
+            'is_active' => true,
+        ]);
+
+        ProductMaterial::create([
+            'group_id' => $this->product->group_id,
+            'raw_material_id' => $discreteBolt->id,
+            'usage_method' => 'FIXED',
+            'piece_count' => 1,
+            'waste_percent' => 0,
+            'qty_per_unit' => 5,
+        ]);
+
         $unrelated = RawMaterial::create([
             'code' => 'GLUE-01',
             'name' => 'Lem Kayu',
@@ -583,7 +614,7 @@ class ProductionExecutionTest extends TestCase
                 'qty_produced_this_session' => 1,
                 'finish' => false,
                 'usages' => [
-                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 1.5],
+                    ['raw_material_id' => $discreteBolt->id, 'qty_used' => 1.5],
                 ],
             ])
             ->assertUnprocessable()
@@ -652,5 +683,236 @@ class ProductionExecutionTest extends TestCase
 
         $this->assertSame(ProductionRequest::STATUS_COMPLETED, $pr->fresh()->status);
         $this->assertEqualsWithDelta(9.0, (float) $this->mdf->fresh()->current_stock, 0.0001);
+    }
+
+    public function test_sheet_material_uses_fractional_bom_and_reuses_opened_remnant_before_deducting_new_sheet(): void
+    {
+        $this->mdf->update(['current_stock' => 3, 'opened_stock' => 0]);
+
+        $pr = ProductionRequest::create([
+            'product_id' => $this->product->id,
+            'requested_by' => $this->productionUser->id,
+            'request_no' => 'PR-SHEET-01',
+            'source' => ProductionRequest::SOURCE_RESTOCK,
+            'qty_requested' => 3,
+            'qty_produced' => 0,
+            'status' => ProductionRequest::STATUS_WAITING,
+        ]);
+
+        // Endpoint materials menandai SHEET boleh desimal (is_discrete = false)
+        $materialsResponse = $this->actingAs($this->productionUser)
+            ->getJson(route('produksi.queue.materials', $pr->request_no))
+            ->assertOk();
+
+        $mdfBom = collect($materialsResponse->json())->firstWhere('raw_material_id', $this->mdf->id);
+        $this->assertFalse($mdfBom['is_discrete']);
+        $this->assertTrue($mdfBom['is_sheet']);
+
+        // Sesi 1: produksi 1 pcs memakai 0.010 lembar -> buka 1 lembar baru (3 -> 2), sisa aktif = 0.990
+        $this->actingAs($this->productionUser)
+            ->postJson(route('produksi.queue.execute', $pr->request_no), [
+                'qty_produced_this_session' => 1,
+                'finish' => false,
+                'usages' => [
+                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 0.01],
+                    ['raw_material_id' => $this->paint->id, 'qty_used' => 0],
+                ],
+            ])
+            ->assertOk();
+
+        $mdfAfter1 = $this->mdf->fresh();
+        $this->assertEqualsWithDelta(2.0, (float) $mdfAfter1->current_stock, 0.0001);
+        $this->assertEqualsWithDelta(0.99, (float) $mdfAfter1->opened_stock, 0.0001);
+        $this->assertCount(1, RawMaterialRemnant::where('raw_material_id', $this->mdf->id)->get());
+
+        // Sesi 2: produksi 1 pcs memakai 0.021 lembar -> cukup dari sisa 0.990, current_stock TETAP 2
+        $this->actingAs($this->productionUser)
+            ->postJson(route('produksi.queue.execute', $pr->request_no), [
+                'qty_produced_this_session' => 1,
+                'finish' => false,
+                'usages' => [
+                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 0.021],
+                    ['raw_material_id' => $this->paint->id, 'qty_used' => 0],
+                ],
+            ])
+            ->assertOk();
+
+        $mdfAfter2 = $this->mdf->fresh();
+        $this->assertEqualsWithDelta(2.0, (float) $mdfAfter2->current_stock, 0.0001);
+        $this->assertEqualsWithDelta(0.969, (float) $mdfAfter2->opened_stock, 0.0001);
+
+        $latestMovement = RawMaterialMovement::where('raw_material_id', $this->mdf->id)->latest('id')->firstOrFail();
+        $this->assertEqualsWithDelta(0.0, (float) $latestMovement->qty, 0.0001);
+        $this->assertEqualsWithDelta(2.0, (float) $latestMovement->qty_before, 0.0001);
+        $this->assertEqualsWithDelta(2.0, (float) $latestMovement->qty_after, 0.0001);
+    }
+
+    public function test_separate_remnants_are_never_merged_when_needed_cut_exceeds_single_remnant(): void
+    {
+        $this->mdf->update(['current_stock' => 3, 'opened_stock' => 0.4]);
+        RawMaterialRemnant::create([
+            'raw_material_id' => $this->mdf->id,
+            'remaining_qty' => 0.4,
+        ]);
+
+        $pr = ProductionRequest::create([
+            'product_id' => $this->product->id,
+            'requested_by' => $this->productionUser->id,
+            'request_no' => 'PR-REMNANT-01',
+            'source' => ProductionRequest::SOURCE_RESTOCK,
+            'qty_requested' => 3,
+            'qty_produced' => 0,
+            'status' => ProductionRequest::STATUS_WAITING,
+        ]);
+
+        // Sesi 1: butuh 0.600 untuk 1 pcs -> sisa 0.400 tidak cukup, wajib ambil 1 lembar baru -> sisa [0.400, 0.400]
+        $this->actingAs($this->productionUser)
+            ->postJson(route('produksi.queue.execute', $pr->request_no), [
+                'qty_produced_this_session' => 1,
+                'finish' => false,
+                'usages' => [
+                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 0.6],
+                    ['raw_material_id' => $this->paint->id, 'qty_used' => 0],
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertEqualsWithDelta(2.0, (float) $this->mdf->fresh()->current_stock, 0.0001);
+        $this->assertEqualsWithDelta(0.8, (float) $this->mdf->fresh()->opened_stock, 0.0001);
+
+        // Sesi 2: butuh 0.600 lagi -> walau total opened_stock 0.800, 2 keping terpisah [0.4, 0.4] tidak boleh digabung -> ambil 1 lembar baru lagi!
+        $this->actingAs($this->productionUser)
+            ->postJson(route('produksi.queue.execute', $pr->request_no), [
+                'qty_produced_this_session' => 1,
+                'finish' => false,
+                'usages' => [
+                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 0.6],
+                    ['raw_material_id' => $this->paint->id, 'qty_used' => 0],
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertEqualsWithDelta(1.0, (float) $this->mdf->fresh()->current_stock, 0.0001);
+        $this->assertEqualsWithDelta(1.2, (float) $this->mdf->fresh()->opened_stock, 0.0001);
+        $this->assertSame(3, RawMaterialRemnant::where('raw_material_id', $this->mdf->id)->count());
+
+        // Sesi 3: butuh 0.350 -> cukup di salah satu sisa 0.400 -> current_stock tetap 1!
+        $this->actingAs($this->productionUser)
+            ->postJson(route('produksi.queue.execute', $pr->request_no), [
+                'qty_produced_this_session' => 1,
+                'finish' => true,
+                'usages' => [
+                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 0.35],
+                    ['raw_material_id' => $this->paint->id, 'qty_used' => 0],
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertEqualsWithDelta(1.0, (float) $this->mdf->fresh()->current_stock, 0.0001);
+        $this->assertEqualsWithDelta(0.85, (float) $this->mdf->fresh()->opened_stock, 0.0001);
+    }
+
+    public function test_extra_sheets_for_damaged_boards_deduct_from_current_stock_and_reject_excess(): void
+    {
+        $this->mdf->update(['current_stock' => 3, 'opened_stock' => 0.4]);
+        RawMaterialRemnant::create([
+            'raw_material_id' => $this->mdf->id,
+            'remaining_qty' => 0.4,
+        ]);
+
+        $pr = ProductionRequest::create([
+            'product_id' => $this->product->id,
+            'requested_by' => $this->productionUser->id,
+            'request_no' => 'PR-EXTRA-01',
+            'source' => ProductionRequest::SOURCE_RESTOCK,
+            'qty_requested' => 2,
+            'qty_produced' => 0,
+            'status' => ProductionRequest::STATUS_WAITING,
+        ]);
+
+        // Pakai 0.021 (cukup dari sisa 0.400 -> 0.379) + 2 papan rusak tambahan -> current_stock turun 3 -> 1
+        $this->actingAs($this->productionUser)
+            ->postJson(route('produksi.queue.execute', $pr->request_no), [
+                'qty_produced_this_session' => 1,
+                'finish' => false,
+                'usages' => [
+                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 0.021, 'extra_sheets' => 2],
+                    ['raw_material_id' => $this->paint->id, 'qty_used' => 0],
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertEqualsWithDelta(1.0, (float) $this->mdf->fresh()->current_stock, 0.0001);
+        $this->assertEqualsWithDelta(0.379, (float) $this->mdf->fresh()->opened_stock, 0.0001);
+
+        $logMat = ProductionLogMaterial::where('production_request_id', $pr->id)
+            ->where('raw_material_id', $this->mdf->id)
+            ->firstOrFail();
+        $this->assertEqualsWithDelta(2.021, (float) $logMat->qty_used, 0.0001);
+
+        // Sisa stok utuh tinggal 1: minta 2 papan tambahan harus ditolak
+        $this->actingAs($this->productionUser)
+            ->postJson(route('produksi.queue.execute', $pr->request_no), [
+                'qty_produced_this_session' => 1,
+                'finish' => true,
+                'usages' => [
+                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 0.021, 'extra_sheets' => 2],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['usages']);
+    }
+
+    public function test_fractional_non_sheet_bom_material_allows_decimal_deduction(): void
+    {
+        $pinus = RawMaterial::create([
+            'code' => 'PINUS-01',
+            'name' => 'kayu pinus',
+            'unit' => 'lembar',
+            'material_type' => 'NON_SHEET',
+            'current_stock' => 5,
+            'opened_stock' => 0,
+            'is_active' => true,
+        ]);
+
+        ProductMaterial::create([
+            'group_id' => $this->product->group_id,
+            'raw_material_id' => $pinus->id,
+            'usage_method' => 'FIXED',
+            'piece_count' => 1,
+            'waste_percent' => 0,
+            'qty_per_unit' => 0.3,
+        ]);
+
+        $pr = ProductionRequest::create([
+            'product_id' => $this->product->id,
+            'requested_by' => $this->productionUser->id,
+            'request_no' => 'PR-PINUS-01',
+            'source' => ProductionRequest::SOURCE_RESTOCK,
+            'qty_requested' => 1,
+            'qty_produced' => 0,
+            'status' => ProductionRequest::STATUS_WAITING,
+        ]);
+
+        $materials = collect($this->actingAs($this->productionUser)
+            ->getJson(route('produksi.queue.materials', $pr->request_no))
+            ->assertOk()
+            ->json());
+        $this->assertFalse($materials->firstWhere('raw_material_id', $pinus->id)['is_discrete']);
+
+        $this->actingAs($this->productionUser)
+            ->postJson(route('produksi.queue.execute', $pr->request_no), [
+                'qty_produced_this_session' => 1,
+                'finish' => true,
+                'usages' => [
+                    ['raw_material_id' => $this->mdf->id, 'qty_used' => 0.1],
+                    ['raw_material_id' => $this->paint->id, 'qty_used' => 20],
+                    ['raw_material_id' => $pinus->id, 'qty_used' => 0.3],
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertEqualsWithDelta(4.7, (float) $pinus->fresh()->current_stock, 0.0001);
+        $this->assertEqualsWithDelta(0.0, (float) $pinus->fresh()->opened_stock, 0.0001);
     }
 }

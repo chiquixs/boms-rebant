@@ -11,7 +11,9 @@ use App\Models\ProductionRequest;
 use App\Models\ProductStockMovement;
 use App\Models\RawMaterial;
 use App\Models\RawMaterialMovement;
+use App\Models\RawMaterialRemnant;
 use App\Services\OrderStockService;
+use App\Services\SheetStockAllocator;
 use App\Support\BomsCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +21,9 @@ use Illuminate\Validation\ValidationException;
 
 class ProductionQueueController extends Controller
 {
-    private const CONTINUOUS_UNITS = ['ml', 'lt', 'kg', 'gr', 'mm', 'cm', 'm'];
-
     public function __construct(
-        private readonly OrderStockService $orderStockService
+        private readonly OrderStockService $orderStockService,
+        private readonly SheetStockAllocator $sheetStockAllocator
     ) {}
 
     public function page()
@@ -98,28 +99,29 @@ class ProductionQueueController extends Controller
         ];
     }
 
-    private function isDiscreteMaterial(?RawMaterial $material): bool
-    {
-        $normalizedUnit = strtolower(trim($material?->unit ?? '-'));
-
-        return ! in_array($normalizedUnit, self::CONTINUOUS_UNITS, true);
-    }
-
     public function materials(ProductionRequest $productionRequest)
     {
-        $product = $productionRequest->product()->with('group.materials.rawMaterial')->firstOrFail();
+        $product = $productionRequest->product()->with('group.materials.rawMaterial.remnants')->firstOrFail();
 
-        $boms = $product->group->materials->map(function ($pm) {
+        $boms = $product->group->materials->map(function ($pm): array {
             $rm = $pm->rawMaterial;
             $unit = $rm->unit ?? '-';
+            $isSheet = $rm?->isSheet() ?? false;
+            $remnants = $isSheet && $rm
+                ? $rm->remnants->pluck('remaining_qty')->map(fn ($v): float => round((float) $v, 3))->values()->all()
+                : [];
 
             return [
                 'raw_material_id' => $pm->raw_material_id,
                 'name' => $rm->name ?? '-',
                 'unit' => $unit,
+                'material_type' => $rm->material_type ?? 'NON_SHEET',
+                'is_sheet' => $isSheet,
                 'qty_per_unit' => (float) $pm->qty_per_unit,
-                'current_stock' => (float) ($rm->current_stock ?? 0),
-                'is_discrete' => $this->isDiscreteMaterial($rm),
+                'current_stock' => round((float) ($rm->current_stock ?? 0), 3),
+                'opened_stock' => round((float) ($rm->opened_stock ?? 0), 3),
+                'remnants' => $remnants,
+                'is_discrete' => ! ($rm?->allowsDecimalUsage($pm) ?? false),
 
                 'usage_method' => $pm->usage_method,
                 'piece_length_cm' => $pm->piece_length_cm ? (float) $pm->piece_length_cm : null,
@@ -143,6 +145,7 @@ class ProductionQueueController extends Controller
             'usages' => ['present', 'array'],
             'usages.*.raw_material_id' => ['required', 'distinct', 'exists:raw_materials,id'],
             'usages.*.qty_used' => ['required', 'numeric', 'min:0'],
+            'usages.*.extra_sheets' => ['nullable', 'integer', 'min:0'],
         ]);
 
         if ($productionRequest->status === ProductionRequest::STATUS_COMPLETED) {
@@ -199,7 +202,7 @@ class ProductionQueueController extends Controller
             }
 
             $hasPositiveUsage = $usages->contains(
-                fn (array $usage): bool => round((float) $usage['qty_used'], 3) > 0
+                fn (array $usage): bool => round((float) $usage['qty_used'], 3) > 0 || (int) ($usage['extra_sheets'] ?? 0) > 0
             );
 
             if ($qtyThisSession === 0 && $hasPositiveUsage) {
@@ -208,18 +211,17 @@ class ProductionQueueController extends Controller
                 ]);
             }
 
-            $bomMaterialIds = $pr->product()
+            $bomByMaterialId = $pr->product()
                 ->with('group.materials')
                 ->firstOrFail()
                 ->group
                 ?->materials
-                ?->pluck('raw_material_id')
-                ?->map(fn ($id): int => (int) $id)
+                ?->keyBy('raw_material_id')
                 ?? collect();
 
-            if ($bomMaterialIds->isNotEmpty()) {
+            if ($bomByMaterialId->isNotEmpty()) {
                 $hasInvalidMaterial = $usages->contains(
-                    fn (array $usage): bool => ! $bomMaterialIds->contains((int) $usage['raw_material_id'])
+                    fn (array $usage): bool => ! $bomByMaterialId->has((int) $usage['raw_material_id'])
                 );
 
                 if ($hasInvalidMaterial) {
@@ -255,17 +257,85 @@ class ProductionQueueController extends Controller
                 foreach ($usages as $usage) {
                     $rawQty = (float) $usage['qty_used'];
                     $qtyUsed = round($rawQty, 3);
+                    $extraSheets = (int) ($usage['extra_sheets'] ?? 0);
 
-                    if ($qtyUsed <= 0) {
+                    if ($qtyUsed <= 0 && $extraSheets <= 0) {
                         continue;
                     }
 
                     $material = RawMaterial::where('id', $usage['raw_material_id'])->lockForUpdate()->firstOrFail();
+                    $bomItem = $bomByMaterialId->get($material->id);
 
-                    if ($this->isDiscreteMaterial($material) && abs($rawQty - round($rawQty)) > 0.000001) {
+                    if ($extraSheets > 0 && ! $material->isSheet()) {
+                        throw ValidationException::withMessages([
+                            'usages' => 'Papan tambahan hanya berlaku untuk bahan baku bertipe SHEET.',
+                        ]);
+                    }
+
+                    if (! $material->allowsDecimalUsage($bomItem) && abs($rawQty - round($rawQty)) > 0.000001) {
                         throw ValidationException::withMessages([
                             'usages' => 'Pemakaian '.$material->name.' ('.$material->unit.') harus berupa bilangan bulat.',
                         ]);
+                    }
+
+                    if ($material->isSheet()) {
+                        $lockedRemnants = RawMaterialRemnant::where('raw_material_id', $material->id)
+                            ->where('remaining_qty', '>', 0)
+                            ->orderBy('remaining_qty')
+                            ->orderBy('id')
+                            ->lockForUpdate()
+                            ->get();
+
+                        $sim = $this->sheetStockAllocator->simulate(
+                            (float) $material->current_stock,
+                            $lockedRemnants,
+                            $qtyUsed,
+                            $qtyThisSession,
+                            $extraSheets
+                        );
+
+                        if (! $sim['sufficient']) {
+                            $availableWhole = (int) floor(max(0.0, round((float) $material->current_stock, 3)) + 0.000001);
+
+                            throw ValidationException::withMessages([
+                                'usages' => 'Stok utuh '.$material->name.' tidak mencukupi: butuh '.$sim['total_sheets_from_warehouse'].' '.$material->unit.' utuh, tersedia '.$availableWhole.' '.$material->unit.' utuh.',
+                            ]);
+                        }
+
+                        $totalConsumed = round($qtyUsed + $extraSheets, 3);
+
+                        $logMaterial = ProductionLogMaterial::create([
+                            'production_log_id' => $log->id,
+                            'production_request_id' => $pr->id,
+                            'raw_material_id' => $material->id,
+                            'usage_date' => now()->toDateString(),
+                            'qty_used' => $totalConsumed,
+                        ]);
+
+                        $this->sheetStockAllocator->apply(
+                            $material,
+                            $lockedRemnants,
+                            $qtyUsed,
+                            $qtyThisSession,
+                            $extraSheets,
+                            $logMaterial
+                        );
+
+                        $sheetsTaken = $sim['total_sheets_from_warehouse'];
+                        $note = $this->formatSheetMovementNote($pr->request_no, $material->unit, $qtyUsed, $extraSheets, $sim);
+
+                        RawMaterialMovement::create([
+                            'raw_material_id' => $material->id,
+                            'created_by' => $request->user()->id,
+                            'movement_type' => 'OUT',
+                            'qty' => $sheetsTaken,
+                            'qty_before' => $sim['before_whole'],
+                            'qty_after' => $sim['after_whole'],
+                            'note' => $note,
+                            'production_log_material_id' => $logMaterial->id,
+                        ]);
+
+                        continue;
                     }
 
                     $qtyBefore = round((float) $material->current_stock, 3);
@@ -357,6 +427,36 @@ class ProductionQueueController extends Controller
         });
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $sim
+     */
+    private function formatSheetMovementNote(
+        string $requestNo,
+        string $unit,
+        float $qtyUsed,
+        int $extraSheets,
+        array $sim
+    ): string {
+        $fmt = static fn (float|int $n): string => rtrim(rtrim(number_format((float) $n, 3, '.', ''), '0'), '.') ?: '0';
+
+        $sheetsTaken = (int) $sim['total_sheets_from_warehouse'];
+        $afterWhole = $fmt($sim['after_whole']);
+        $afterOpened = $fmt($sim['after_opened']);
+        $usageLabel = $qtyUsed > 0 ? $fmt($qtyUsed).' '.$unit : '';
+
+        if ($extraSheets > 0) {
+            $usageLabel = trim(($usageLabel !== '' ? $usageLabel.' + ' : '').$extraSheets.' papan tambahan');
+        }
+
+        if ($sheetsTaken > 0) {
+            return 'Pemakaian produksi '.$requestNo.': '.$usageLabel
+                .' (ambil '.$sheetsTaken.' '.$unit.' utuh; sisa aktif: '.$afterOpened.' '.$unit.')';
+        }
+
+        return 'Pemakaian produksi '.$requestNo.': '.$usageLabel
+            .' dari sisa potongan aktif (utuh tetap '.$afterWhole.'; sisa aktif: '.$afterOpened.' '.$unit.')';
     }
 
     public function shortage(Request $request, ProductionRequest $productionRequest)

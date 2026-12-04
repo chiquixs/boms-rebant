@@ -122,7 +122,14 @@
                                 <td class="empty-value">—</td>
                             @endif
 
-                            <td class="stock-value">{{ $fmt($material->current_stock) }}</td>
+                            <td class="stock-value">
+                                {{ $fmt($material->current_stock) }}
+                                @if ($material->isSheet() && (float) ($material->opened_stock ?? 0) > 0)
+                                    <small style="display:block;color:#6E716B;font-size:11px;font-weight:400;">
+                                        +{{ $fmt($material->opened_stock) }} sisa aktif
+                                    </small>
+                                @endif
+                            </td>
                             <td class="stock-value">{{ $fmt($material->safety_stock) }}</td>
                             <td class="stock-value">{{ $fmt($material->target_stock) }}</td>
 
