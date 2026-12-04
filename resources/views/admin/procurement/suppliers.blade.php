@@ -451,12 +451,24 @@ document.addEventListener('DOMContentLoaded', function () {
         showModal();
     });
 
-    document.getElementById('supplierTableBody').addEventListener('submit', function (e) {
+    document.getElementById('supplierTableBody').addEventListener('submit', async function (e) {
         const deleteForm = e.target.closest('.supplier-delete-form');
         if (!deleteForm) return;
-        if (!confirm('Yakin ingin menghapus ' + deleteForm.dataset.name + '?')) {
-            e.preventDefault();
-        }
+
+        e.preventDefault();
+
+        const ok = await window.appConfirm({
+            tone: 'danger',
+            title: 'Hapus Supplier?',
+            message: 'Yakin ingin menghapus ' + deleteForm.dataset.name + '?',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal',
+        });
+
+        if (!ok) return;
+
+        window.RebantLoader?.show('Menghapus supplier...', { delay: 60, barImmediate: true });
+        HTMLFormElement.prototype.submit.call(deleteForm);
     });
 
     // Sebelum submit: validasi minimal 1 bahan lengkap + beri nama input sesuai index array
@@ -466,7 +478,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const incomplete = rows.some(r => !r.querySelector('.material-select').value || !r.querySelector('.material-price').value);
         if (incomplete) {
             e.preventDefault();
-            alert('Lengkapi bahan dan harga di setiap baris, atau hapus baris yang belum lengkap.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Daftar Bahan Belum Lengkap',
+                message: 'Lengkapi bahan dan harga di setiap baris, atau hapus baris yang belum lengkap.',
+            });
             return;
         }
 

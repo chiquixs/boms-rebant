@@ -183,6 +183,8 @@
 </div>
 
 
+@include('partials.rebant-ui')
+
 @stack('scripts')
 
 

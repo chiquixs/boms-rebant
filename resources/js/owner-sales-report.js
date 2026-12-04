@@ -72,12 +72,20 @@ document.addEventListener('DOMContentLoaded', function () {
         const end = endDateInput.value;
 
         if (!start || !end) {
-            alert('Silakan pilih tanggal awal dan tanggal akhir.');
+            await window.appAlert({
+                tone: 'warning',
+                title: 'Tanggal Belum Lengkap',
+                message: 'Silakan pilih tanggal awal dan tanggal akhir.',
+            });
             return null;
         }
 
         if (start > end) {
-            alert('Tanggal awal tidak boleh melebihi tanggal akhir.');
+            await window.appAlert({
+                tone: 'warning',
+                title: 'Rentang Tanggal Tidak Valid',
+                message: 'Tanggal awal tidak boleh melebihi tanggal akhir.',
+            });
             return null;
         }
 
@@ -351,7 +359,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function exportCSV() {
         if (completedTransactions.length === 0) {
-            alert('Tidak ada transaksi completed untuk diekspor.');
+            window.appAlert({
+                tone: 'info',
+                title: 'Belum Ada Data',
+                message: 'Tidak ada transaksi completed untuk diekspor.',
+            });
             return;
         }
 
@@ -368,7 +380,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function exportExcel() {
         if (completedTransactions.length === 0) {
-            alert('Tidak ada transaksi completed untuk diekspor.');
+            window.appAlert({
+                tone: 'info',
+                title: 'Belum Ada Data',
+                message: 'Tidak ada transaksi completed untuk diekspor.',
+            });
             return;
         }
 
@@ -517,7 +533,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function exportPDF() {
         if (allTransactions.length === 0) {
-            alert('Tidak ada transaksi untuk diekspor.');
+            window.appAlert({
+                tone: 'info',
+                title: 'Belum Ada Data',
+                message: 'Tidak ada transaksi untuk diekspor.',
+            });
             return;
         }
 

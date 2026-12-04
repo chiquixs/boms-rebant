@@ -518,7 +518,11 @@ userForm.addEventListener('submit', async event => {
         const data = await response.json().catch(() => ({}));
 
         if (response.status === 419 || response.status === 401) {
-            alert('Sesi Anda telah berakhir. Silakan muat ulang halaman.');
+            await window.appAlert({
+                tone: 'warning',
+                title: 'Sesi Berakhir',
+                message: 'Sesi Anda telah berakhir. Silakan muat ulang halaman.',
+            });
             return;
         }
 
@@ -528,7 +532,11 @@ userForm.addEventListener('submit', async event => {
         }
 
         if (!response.ok) {
-            alert(data.message || 'Gagal menyimpan data pengguna.');
+            await window.appAlert({
+                tone: 'error',
+                title: 'Gagal Menyimpan',
+                message: data.message || 'Gagal menyimpan data pengguna.',
+            });
             return;
         }
 
@@ -549,9 +557,17 @@ userForm.addEventListener('submit', async event => {
         updateLastUpdated(data.last_updated);
         closeFormModal();
         applyFilters(!isEditing);
-        alert(data.message || 'Data pengguna berhasil disimpan.');
+        await window.appAlert({
+            tone: 'success',
+            title: 'Berhasil Disimpan',
+            message: data.message || 'Data pengguna berhasil disimpan.',
+        });
     } catch (error) {
-        alert('Terjadi kesalahan jaringan saat menyimpan data.');
+        await window.appAlert({
+            tone: 'error',
+            title: 'Kesalahan Jaringan',
+            message: 'Terjadi kesalahan jaringan saat menyimpan data.',
+        });
     } finally {
         isSubmitting = false;
         saveUserButton.disabled = false;
@@ -615,7 +631,11 @@ async function deleteUser(userId) {
     if (!user) return;
 
     if (currentUserId !== null && Number(user.id) === Number(currentUserId)) {
-        alert('Akun yang sedang Anda gunakan tidak dapat dihapus.');
+        await window.appAlert({
+            tone: 'warning',
+            title: 'Tidak Dapat Dihapus',
+            message: 'Akun yang sedang Anda gunakan tidak dapat dihapus.',
+        });
         return;
     }
 
@@ -628,13 +648,21 @@ async function deleteUser(userId) {
         user.status === 'Aktif' &&
         activeOwners.length <= 1
     ) {
-        alert('Akun Business Owner aktif terakhir tidak dapat dihapus.');
+        await window.appAlert({
+            tone: 'warning',
+            title: 'Tidak Dapat Dihapus',
+            message: 'Akun Business Owner aktif terakhir tidak dapat dihapus.',
+        });
         return;
     }
 
-    const confirmation = confirm(
-        `Apakah kamu yakin ingin menghapus akun ${user.name} (${user.code || user.id})?`
-    );
+    const confirmation = await window.appConfirm({
+        tone: 'danger',
+        title: 'Hapus Akun Pengguna?',
+        message: `Apakah kamu yakin ingin menghapus akun ${user.name} (${user.code || user.id})?`,
+        confirmText: 'Ya, Hapus Akun',
+        cancelText: 'Batal',
+    });
 
     if (!confirmation) return;
 
@@ -650,12 +678,20 @@ async function deleteUser(userId) {
         const data = await response.json().catch(() => ({}));
 
         if (response.status === 419 || response.status === 401) {
-            alert('Sesi Anda telah berakhir. Silakan muat ulang halaman.');
+            await window.appAlert({
+                tone: 'warning',
+                title: 'Sesi Berakhir',
+                message: 'Sesi Anda telah berakhir. Silakan muat ulang halaman.',
+            });
             return;
         }
 
         if (!response.ok) {
-            alert(data.message || 'Gagal menghapus pengguna.');
+            await window.appAlert({
+                tone: 'error',
+                title: 'Gagal Menghapus',
+                message: data.message || 'Gagal menghapus pengguna.',
+            });
             return;
         }
 
@@ -667,9 +703,17 @@ async function deleteUser(userId) {
 
         updateLastUpdated(data.last_updated);
         applyFilters(false);
-        alert(data.message || 'Pengguna berhasil dihapus.');
+        await window.appAlert({
+            tone: 'success',
+            title: 'Berhasil Dihapus',
+            message: data.message || 'Pengguna berhasil dihapus.',
+        });
     } catch (error) {
-        alert('Terjadi kesalahan jaringan saat menghapus pengguna.');
+        await window.appAlert({
+            tone: 'error',
+            title: 'Kesalahan Jaringan',
+            message: 'Terjadi kesalahan jaringan saat menghapus pengguna.',
+        });
     }
 }
 
@@ -679,7 +723,11 @@ async function deleteUser(userId) {
 
 function exportData(format) {
     if (filteredUsers.length === 0) {
-        alert('Tidak ada data pengguna untuk diekspor.');
+        window.appAlert({
+            tone: 'info',
+            title: 'Belum Ada Data',
+            message: 'Tidak ada data pengguna untuk diekspor.',
+        });
         return;
     }
 

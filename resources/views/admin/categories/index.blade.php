@@ -258,13 +258,24 @@ document.addEventListener('DOMContentLoaded', function () {
         showModal();
     });
 
-    tableBody.addEventListener('submit', function (e) {
+    tableBody.addEventListener('submit', async function (e) {
         const form = e.target.closest('.category-delete-form');
         if (!form) return;
 
-        if (!confirm('Yakin ingin menghapus kategori ' + form.dataset.name + '?')) {
-            e.preventDefault();
-        }
+        e.preventDefault();
+
+        const ok = await window.appConfirm({
+            tone: 'danger',
+            title: 'Hapus Kategori?',
+            message: 'Yakin ingin menghapus kategori ' + form.dataset.name + '?',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal',
+        });
+
+        if (!ok) return;
+
+        window.RebantLoader?.show('Menghapus kategori...', { delay: 60, barImmediate: true });
+        HTMLFormElement.prototype.submit.call(form);
     });
     
     /* ---------- SEARCH ---------- */

@@ -746,7 +746,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (removeButton) {
 
             if (variantFormsContainer.children.length <= 1) {
-                alert('Minimal harus ada satu varian.');
+                window.appAlert({
+                    tone: 'warning',
+                    title: 'Minimal Satu Varian',
+                    message: 'Minimal harus ada satu varian.',
+                });
                 return;
             }
 
@@ -796,13 +800,21 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (!file.type.startsWith('image/')) {
-            alert('File harus berupa gambar.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Format File Tidak Didukung',
+                message: 'File harus berupa gambar.',
+            });
             resetVariantPhoto(card);
             return;
         }
 
         if (file.size > 2 * 1024 * 1024) {
-            alert('Ukuran foto maksimal 2 MB.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Ukuran File Terlalu Besar',
+                message: 'Ukuran foto maksimal 2 MB.',
+            });
             resetVariantPhoto(card);
             return;
         }
@@ -939,19 +951,25 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('.delete-product-button').forEach(function (button) {
 
-        button.addEventListener('click', function () {
+        button.addEventListener('click', async function () {
 
-            const ok = confirm(
-                'Hapus produk "' + button.dataset.name + '"?\n\n' +
-                'Semua varian, foto, dan BOM produk ini ikut terhapus. ' +
-                'Tindakan ini tidak bisa dibatalkan.'
-            );
+            const ok = await window.appConfirm({
+                tone: 'danger',
+                title: 'Hapus Produk?',
+                message:
+                    'Hapus produk "' + button.dataset.name + '"?\n\n' +
+                    'Semua varian, foto, dan BOM produk ini ikut terhapus. ' +
+                    'Tindakan ini tidak bisa dibatalkan.',
+                confirmText: 'Ya, Hapus Produk',
+                cancelText: 'Batal',
+            });
 
             if (!ok) {
                 return;
             }
 
             deleteForm.action = button.dataset.deleteUrl;
+            window.RebantLoader?.show('Menghapus produk...', { delay: 60, barImmediate: true });
             deleteForm.submit();
         });
 
@@ -966,13 +984,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!productSku.value.trim() || !productName.value.trim()) {
             event.preventDefault();
-            alert('SKU Product dan Nama Produk wajib diisi.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Data Produk Belum Lengkap',
+                message: 'SKU Product dan Nama Produk wajib diisi.',
+            });
             return;
         }
 
         if (productPrice.value === '') {
             event.preventDefault();
-            alert('Harga jual wajib diisi.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Harga Jual Wajib Diisi',
+                message: 'Harga jual wajib diisi.',
+            });
             return;
         }
 
@@ -981,8 +1007,11 @@ document.addEventListener('DOMContentLoaded', function () {
         for (const input of skuInputs) {
             if (!input.value.trim()) {
                 event.preventDefault();
-                alert('SKU Variant wajib diisi di semua varian.');
-                input.focus();
+                window.appAlert({
+                    tone: 'warning',
+                    title: 'SKU Varian Belum Lengkap',
+                    message: 'SKU Variant wajib diisi di semua varian.',
+                }).then(() => input.focus());
                 return;
             }
         }

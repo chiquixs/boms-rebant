@@ -835,3 +835,201 @@ input {
     }
 
 }
+
+
+/* =====================
+   LOGIN BUFFERING OVERLAY (REBANT)
+===================== */
+
+.ui-top-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 26000;
+    pointer-events: none;
+    overflow: hidden;
+    background: rgba(157, 186, 140, 0.22);
+}
+
+.ui-top-progress[hidden] {
+    display: none !important;
+}
+
+.ui-top-progress__bar {
+    height: 100%;
+    width: 65%;
+    border-radius: 0 999px 999px 0;
+    background: linear-gradient(90deg, var(--green) 0%, var(--green-dark) 50%, var(--green) 100%);
+    background-size: 200% 100%;
+    box-shadow: 0 0 10px rgba(82, 106, 72, 0.35);
+    animation: ui-progress-shimmer 1.15s linear infinite;
+}
+
+.ui-loader-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 25000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(246, 247, 243, 0.74);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.ui-loader-overlay[hidden] {
+    display: none !important;
+}
+
+.ui-loader-card {
+    min-width: 224px;
+    padding: 24px 28px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow:
+        0 20px 50px rgba(37, 40, 35, 0.14),
+        0 4px 12px rgba(82, 106, 72, 0.08);
+}
+
+.ui-loader-orbit {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ui-loader-ring {
+    width: 76px;
+    height: 76px;
+    display: block;
+}
+
+.ui-loader-ring circle {
+    fill: none;
+    stroke-width: 4;
+    transform-origin: 40px 40px;
+}
+
+.ui-loader-ring__track {
+    stroke: var(--green-light);
+}
+
+.ui-loader-ring__arc--primary {
+    stroke: var(--green-dark);
+    stroke-linecap: round;
+    stroke-dasharray: 66 160;
+    animation: ui-loader-spin 1.05s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+}
+
+.ui-loader-ring__arc--accent {
+    stroke: var(--green);
+    stroke-linecap: round;
+    stroke-dasharray: 28 196;
+    stroke-dashoffset: -110;
+    animation: ui-loader-spin-rev 1.45s linear infinite;
+}
+
+.ui-loader-medallion {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 30% 30%, #FFFFFF 0%, #F1F5EE 100%);
+    border: 1px solid var(--border);
+}
+
+.ui-loader-medallion img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    animation: ui-loader-breathe 1.7s ease-in-out infinite;
+}
+
+.ui-loader-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    text-align: center;
+}
+
+.ui-loader-brand {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--green-light);
+    color: var(--green-dark);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.ui-loader-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.ui-loader-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.ui-loader-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green-dark);
+    opacity: 0.35;
+    animation: ui-loader-dot 1.1s ease-in-out infinite;
+}
+
+.ui-loader-dots span:nth-child(2) {
+    animation-delay: 0.16s;
+}
+
+.ui-loader-dots span:nth-child(3) {
+    animation-delay: 0.32s;
+}
+
+@keyframes ui-loader-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes ui-loader-spin-rev {
+    to { transform: rotate(-360deg); }
+}
+
+@keyframes ui-loader-breathe {
+    0%, 100% { transform: scale(0.95); }
+    50% { transform: scale(1.05); }
+}
+
+@keyframes ui-loader-dot {
+    0%, 80%, 100% {
+        transform: translateY(0);
+        opacity: 0.3;
+    }
+    40% {
+        transform: translateY(-4px);
+        opacity: 1;
+    }
+}
+
+@keyframes ui-progress-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}

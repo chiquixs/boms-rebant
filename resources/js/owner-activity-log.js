@@ -114,7 +114,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const endDate = endDateInput.value;
 
         if (startDate && endDate && startDate > endDate) {
-            alert('Tanggal awal tidak boleh melebihi tanggal akhir.');
+            await window.appAlert({
+                tone: 'warning',
+                title: 'Rentang Tanggal Tidak Valid',
+                message: 'Tanggal awal tidak boleh melebihi tanggal akhir.',
+            });
             return;
         }
 
@@ -145,7 +149,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (!response.ok) {
                 if (response.status === 422 && payload.message) {
-                    alert(payload.message);
+                    await window.appAlert({
+                        tone: 'error',
+                        title: 'Gagal Memuat Aktivitas',
+                        message: payload.message,
+                    });
                 }
                 throw new Error(`HTTP ${response.status}`);
             }
@@ -344,7 +352,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function exportCSV() {
         if (activities.length === 0) {
-            alert('Tidak ada aktivitas untuk diekspor.');
+            window.appAlert({
+                tone: 'info',
+                title: 'Belum Ada Data',
+                message: 'Tidak ada aktivitas untuk diekspor.',
+            });
             return;
         }
 
@@ -387,7 +399,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function exportExcel() {
         if (activities.length === 0) {
-            alert('Tidak ada aktivitas untuk diekspor.');
+            window.appAlert({
+                tone: 'info',
+                title: 'Belum Ada Data',
+                message: 'Tidak ada aktivitas untuk diekspor.',
+            });
             return;
         }
 

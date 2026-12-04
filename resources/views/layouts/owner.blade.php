@@ -110,16 +110,18 @@
                     <span>Owner</span>
                 </div>
 
-                <a href="#" class="owner-logout" title="Logout"
-                   onclick="event.preventDefault(); document.getElementById('ownerLogoutForm').submit();">
-                    <svg width="18" height="18" viewBox="0 0 24 24"
-                         fill="none" stroke="currentColor" stroke-width="1.8"
-                         stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M10 17l5-5-5-5"/>
-                        <path d="M15 12H3"/>
-                        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
-                    </svg>
-                </a>
+                <form method="POST" action="{{ route('logout') }}" class="sidebar-logout-form">
+                    @csrf
+                    <button type="submit" class="sidebar-logout owner-logout" aria-label="Logout" title="Logout">
+                        <svg width="18" height="18" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor" stroke-width="1.8"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 17l5-5-5-5"/>
+                            <path d="M15 12H3"/>
+                            <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+                        </svg>
+                    </button>
+                </form>
             </div>
         </div>
 
@@ -161,6 +163,8 @@
     </main>
 
 </div>
+
+@include('partials.rebant-ui')
 
 @stack('scripts')
 
