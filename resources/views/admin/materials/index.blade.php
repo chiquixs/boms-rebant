@@ -478,13 +478,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* ---------- DELETE (konfirmasi) ---------- */
 
-    tableBody.addEventListener('submit', function (e) {
+    tableBody.addEventListener('submit', async function (e) {
         const deleteForm = e.target.closest('.material-delete-form');
         if (!deleteForm) return;
 
-        if (!confirm('Yakin ingin menghapus ' + deleteForm.dataset.name + '?')) {
-            e.preventDefault();
-        }
+        e.preventDefault();
+
+        const ok = await window.appConfirm({
+            tone: 'danger',
+            title: 'Hapus Bahan Mentah?',
+            message: 'Yakin ingin menghapus ' + deleteForm.dataset.name + '?',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal',
+        });
+
+        if (!ok) return;
+
+        window.RebantLoader?.show('Menghapus bahan mentah...', { delay: 60, barImmediate: true });
+        HTMLFormElement.prototype.submit.call(deleteForm);
     });
 
     /* ---------- SEARCH + FILTER ---------- */

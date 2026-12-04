@@ -478,6 +478,8 @@ class ProductionExecutionTest extends TestCase
             ->assertSee('Papan Tambahan (Rusak / Ulang)')
             ->assertSee('simulateSheetAllocation')
             ->assertSee('return row.short;', false)
+            ->assertSee('appConfirm')
+            ->assertDontSee('window.confirm')
             ->assertDontSee('Simulasi: laporan shortage belum tersimpan ke database.')
             ->assertDontSee('Tetap selesaikan produksi?')
             ->assertDontSee('Ambil: ');

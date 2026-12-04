@@ -315,12 +315,41 @@
     </main>
 
 
+    <div id="loginTopProgress" class="ui-top-progress" aria-hidden="true" hidden>
+        <div class="ui-top-progress__bar"></div>
+    </div>
+
+    <div id="loginLoaderOverlay" class="ui-loader-overlay" role="status" aria-live="polite" aria-busy="true" hidden>
+        <div class="ui-loader-card">
+            <div class="ui-loader-orbit" aria-hidden="true">
+                <svg class="ui-loader-ring" viewBox="0 0 80 80">
+                    <circle class="ui-loader-ring__track" cx="40" cy="40" r="35" />
+                    <circle class="ui-loader-ring__arc ui-loader-ring__arc--primary" cx="40" cy="40" r="35" />
+                    <circle class="ui-loader-ring__arc ui-loader-ring__arc--accent" cx="40" cy="40" r="35" />
+                </svg>
+                <div class="ui-loader-medallion">
+                    <img src="{{ asset('images/rebant-logo.png') }}" alt="" width="34" height="34">
+                </div>
+            </div>
+            <div class="ui-loader-meta">
+                <span class="ui-loader-brand">REBANT</span>
+                <p class="ui-loader-text">Memverifikasi akun...</p>
+                <div class="ui-loader-dots" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- =========================
          JAVASCRIPT
     ========================== --}}
     <script>
         const passwordInput  = document.getElementById('password');
         const passwordToggle = document.getElementById('passwordToggle');
+        const loginForm      = document.getElementById('loginForm');
+        const loginTopBar    = document.getElementById('loginTopProgress');
+        const loginOverlay   = document.getElementById('loginLoaderOverlay');
 
         passwordToggle.addEventListener('click', function () {
             const isHidden = passwordInput.type === 'password';
@@ -331,6 +360,18 @@
                 'aria-label',
                 isHidden ? 'Hide password' : 'Show password'
             );
+        });
+
+        if (loginForm) {
+            loginForm.addEventListener('submit', function () {
+                if (loginTopBar) loginTopBar.hidden = false;
+                if (loginOverlay) loginOverlay.hidden = false;
+            });
+        }
+
+        window.addEventListener('pageshow', function () {
+            if (loginTopBar) loginTopBar.hidden = true;
+            if (loginOverlay) loginOverlay.hidden = true;
         });
     </script>
 

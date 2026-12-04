@@ -183,13 +183,17 @@
 
 .owner-logout {
     margin-left: auto;
+    padding: 0;
 
     display: flex;
     align-items: center;
     justify-content: center;
 
+    border: none;
+    background: transparent;
     color: var(--text-muted);
     text-decoration: none;
+    cursor: pointer;
 
     transition: color 0.2s ease;
 }

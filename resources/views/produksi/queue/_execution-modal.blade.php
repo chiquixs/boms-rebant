@@ -1116,13 +1116,24 @@
             loadMaterials();
         }
 
-        function close(force) {
+        async function close(force) {
 
-            if (state.saving) return;
+            if (state.saving || state.closingConfirm) return;
 
-            if (!force && state.dirty &&
-                !window.confirm('Perubahan belum disimpan. Tutup modal?')) {
-                return;
+            if (!force && state.dirty) {
+                state.closingConfirm = true;
+                const shouldClose = await window.appConfirm({
+                    tone: 'warning',
+                    title: 'Tutup Modal Eksekusi?',
+                    message: 'Perubahan belum disimpan. Tetap tutup modal?',
+                    confirmText: 'Ya, Tutup',
+                    cancelText: 'Lanjutkan Edit',
+                });
+                state.closingConfirm = false;
+
+                if (!shouldClose) {
+                    return;
+                }
             }
 
             els.overlay.hidden = true;
@@ -1505,7 +1516,7 @@
 
         document.addEventListener('keydown', function(event) {
 
-            if (els.overlay.hidden) return;
+            if (els.overlay.hidden || document.body.classList.contains('ui-dialog-open')) return;
 
             if (event.key === 'Escape') {
                 close(false);

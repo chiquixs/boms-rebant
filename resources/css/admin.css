@@ -926,7 +926,7 @@ body::after {
     position: fixed;
     top: 20px;
     right: 20px;
-    z-index: 10000;
+    z-index: 15000;
 
     display: flex;
     flex-direction: column;
@@ -1326,5 +1326,364 @@ body.sidebar-booting .admin-main {
 
     .sidebar-toggle:hover {
         transform: none;
+    }
+
+    .ui-loader-ring__arc--primary,
+    .ui-loader-ring__arc--accent,
+    .ui-loader-medallion img {
+        animation: none !important;
+    }
+
+    .ui-dialog-overlay,
+    .ui-dialog-card,
+    .ui-loader-overlay,
+    .ui-loader-orbit {
+        transition: none !important;
+    }
+}
+
+/* =========================================================
+   GLOBAL REBANT MINIMALIST BUFFERING OVERLAY
+========================================================= */
+
+.ui-loader-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 25000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+
+    background: rgba(246, 247, 243, 0.34);
+    backdrop-filter: blur(1.5px);
+    -webkit-backdrop-filter: blur(1.5px);
+
+    opacity: 0;
+    transition: opacity 0.16s ease;
+}
+
+.ui-loader-overlay[hidden] {
+    display: none !important;
+}
+
+.ui-loader-overlay.is-visible {
+    opacity: 1;
+}
+
+.ui-loader-orbit {
+    position: relative;
+    width: 78px;
+    height: 78px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transform: scale(0.92);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-loader-overlay.is-visible .ui-loader-orbit {
+    transform: scale(1);
+}
+
+.ui-loader-ring {
+    width: 78px;
+    height: 78px;
+    display: block;
+    filter: drop-shadow(0 4px 12px rgba(37, 40, 35, 0.08));
+}
+
+.ui-loader-ring circle {
+    fill: none;
+    stroke-width: 4;
+    transform-origin: 40px 40px;
+}
+
+.ui-loader-ring__track {
+    stroke: rgba(244, 223, 145, 0.38);
+}
+
+.ui-loader-ring__arc--primary {
+    stroke: #C88A16;
+    stroke-linecap: round;
+    stroke-dasharray: 66 160;
+    animation: ui-loader-spin 1.05s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+}
+
+.ui-loader-ring__arc--accent {
+    stroke: #EFC842;
+    stroke-linecap: round;
+    stroke-dasharray: 28 196;
+    stroke-dashoffset: -110;
+    animation: ui-loader-spin-rev 1.45s linear infinite;
+}
+
+.ui-loader-medallion {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: radial-gradient(circle at 30% 30%, #FFFFFF 0%, #FFFDF5 100%);
+    border: 1.5px solid #E5BE42;
+    box-shadow: 0 4px 14px rgba(37, 40, 35, 0.10);
+}
+
+.ui-loader-medallion img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    animation: ui-loader-breathe 1.7s ease-in-out infinite;
+}
+
+@keyframes ui-loader-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes ui-loader-spin-rev {
+    to { transform: rotate(-360deg); }
+}
+
+@keyframes ui-loader-breathe {
+    0%, 100% { transform: scale(0.95); }
+    50% { transform: scale(1.05); }
+}
+
+
+/* =========================================================
+   GLOBAL REBANT POPUP DIALOG (CONFIRM & ALERT)
+========================================================= */
+
+.ui-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+
+    background: rgba(37, 40, 35, 0.44);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.ui-dialog-overlay[hidden] {
+    display: none !important;
+}
+
+.ui-dialog-overlay.is-open {
+    opacity: 1;
+}
+
+.ui-dialog-card {
+    --dlg-accent: var(--green-dark);
+    --dlg-bg: var(--green-light);
+    --dlg-btn-bg: var(--green-dark);
+    --dlg-btn-hover: #42573A;
+    --dlg-shadow: rgba(82, 106, 72, 0.24);
+
+    position: relative;
+    overflow: hidden;
+    width: min(432px, calc(100vw - 32px));
+
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(37, 40, 35, 0.22);
+
+    transform: scale(0.94) translateY(8px);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ui-dialog-overlay.is-open .ui-dialog-card {
+    transform: scale(1) translateY(0);
+}
+
+.ui-dialog-card::before {
+    content: "";
+    display: block;
+    height: 4px;
+    width: 100%;
+    background: var(--dlg-accent);
+}
+
+.ui-dialog-card--danger {
+    --dlg-accent: #C0392B;
+    --dlg-bg: #FDECEA;
+    --dlg-btn-bg: #C0392B;
+    --dlg-btn-hover: #A93226;
+    --dlg-shadow: rgba(192, 57, 43, 0.24);
+}
+
+.ui-dialog-card--warning {
+    --dlg-accent: #B58A12;
+    --dlg-bg: var(--yellow-light);
+    --dlg-btn-bg: var(--green-dark);
+    --dlg-btn-hover: #42573A;
+    --dlg-shadow: rgba(82, 106, 72, 0.24);
+}
+
+.ui-dialog-card--error {
+    --dlg-accent: #C0392B;
+    --dlg-bg: #FDECEA;
+    --dlg-btn-bg: #C0392B;
+    --dlg-btn-hover: #A93226;
+    --dlg-shadow: rgba(192, 57, 43, 0.24);
+}
+
+.ui-dialog-card--success {
+    --dlg-accent: var(--green-dark);
+    --dlg-bg: var(--green-light);
+    --dlg-btn-bg: var(--green-dark);
+    --dlg-btn-hover: #42573A;
+    --dlg-shadow: rgba(82, 106, 72, 0.24);
+}
+
+.ui-dialog-card--info {
+    --dlg-accent: var(--green-dark);
+    --dlg-bg: var(--green-light);
+    --dlg-btn-bg: var(--green-dark);
+    --dlg-btn-hover: #42573A;
+    --dlg-shadow: rgba(82, 106, 72, 0.24);
+}
+
+.ui-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 20px 22px 0;
+}
+
+.ui-dialog-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--dlg-bg);
+    color: var(--dlg-accent);
+}
+
+.ui-dialog-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.ui-dialog-close:hover {
+    background: var(--background);
+    color: var(--text);
+}
+
+.ui-dialog-body {
+    padding: 14px 22px 22px;
+}
+
+.ui-dialog-title {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    margin-bottom: 6px;
+}
+
+.ui-dialog-message {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #545850;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.ui-dialog-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 0 22px 20px;
+}
+
+.ui-dialog-btn {
+    height: 41px;
+    padding: 0 18px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        background 0.16s ease,
+        border-color 0.16s ease,
+        transform 0.14s ease,
+        box-shadow 0.16s ease;
+}
+
+.ui-dialog-btn[hidden] {
+    display: none !important;
+}
+
+.ui-dialog-btn--cancel {
+    background: var(--background);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.ui-dialog-btn--cancel:hover {
+    background: #ECEFE8;
+    border-color: #D5D9D0;
+}
+
+.ui-dialog-btn--confirm {
+    background: var(--dlg-btn-bg);
+    color: var(--white);
+    border: 1px solid transparent;
+    box-shadow: 0 6px 16px var(--dlg-shadow);
+}
+
+.ui-dialog-btn--confirm:hover {
+    background: var(--dlg-btn-hover);
+    transform: translateY(-1px);
+}
+
+.ui-dialog-btn:focus-visible,
+.ui-dialog-close:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .ui-dialog-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .ui-dialog-btn {
+        width: 100%;
     }
 }

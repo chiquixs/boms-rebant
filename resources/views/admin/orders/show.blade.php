@@ -439,7 +439,11 @@ $currentStep = $currentStep === false ? 0 : $currentStep;
     @if ($order->status === \App\Models\Order::STATUS_READY_TO_PACK)
 
     <form action="{{ route('admin.orders.complete', $order) }}" method="POST"
-        onsubmit="return confirm('Tandai order {{ $order->platform_order_no }} sebagai selesai?');"
+        data-confirm="Tandai order {{ $order->platform_order_no }} sebagai selesai?"
+        data-confirm-title="Selesaikan Order"
+        data-confirm-ok="Ya, Tandai Selesai"
+        data-confirm-tone="primary"
+        data-loader-text="Menyelesaikan order..."
         style="margin-top:16px;">
         @csrf
 

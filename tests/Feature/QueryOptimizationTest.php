@@ -1273,4 +1273,93 @@ class QueryOptimizationTest extends TestCase
             @rmdir($tempCacheDir);
         }
     }
+
+    public function test_layouts_and_pages_include_rebant_popup_and_buffering_ui_without_native_dialogs(): void
+    {
+        $category = Category::create(['name' => 'Box']);
+        $platform = Platform::create(['name' => 'Shopee']);
+        $group = ProductGroup::create([
+            'code' => 'PG-UI',
+            'name' => 'Box UI',
+            'category_id' => $category->id,
+            'production_method' => 'MTO',
+            'price' => 30000,
+            'is_active' => true,
+        ]);
+        $product = Product::create([
+            'group_id' => $group->id,
+            'sku' => 'PG-UI-01',
+            'variant_name' => 'Default',
+            'current_stock' => 5,
+            'is_active' => true,
+        ]);
+        $order = Order::create([
+            'platform_id' => $platform->id,
+            'created_by' => $this->adminUser->id,
+            'platform_order_no' => 'ORD-UI-01',
+            'order_date' => '2026-12-01',
+            'customer_name' => 'Customer UI',
+            'status' => Order::STATUS_READY_TO_PACK,
+            'total_amount' => 30000,
+        ]);
+
+        // Login page includes REBANT buffering overlay
+        $this->withoutVite()
+            ->get(route('login'))
+            ->assertOk()
+            ->assertSee('id="loginTopProgress"', false)
+            ->assertSee('id="loginLoaderOverlay"', false)
+            ->assertSee('Memverifikasi akun...')
+            ->assertSee('rebant-logo.png');
+
+        // Shared layouts & views include global REBANT buffering & custom dialog without native confirm/alert
+        $viewRoutes = [
+            [$this->adminUser, route('admin.categories.index')],
+            [$this->adminUser, route('admin.materials.index')],
+            [$this->adminUser, route('admin.orders.index')],
+            [$this->adminUser, route('admin.orders.show', $order)],
+            [$this->adminUser, route('admin.procurement.suppliers')],
+            [$this->adminUser, route('admin.products.index')],
+            [$this->adminUser, route('admin.products.bom', $group->code)],
+            [$this->ownerUser, route('owner.dashboard')],
+            [$this->productionUser, route('produksi.queue.index')],
+        ];
+
+        foreach ($viewRoutes as [$actor, $url]) {
+            $this->withoutVite()
+                ->actingAs($actor)
+                ->get($url)
+                ->assertOk()
+                ->assertSee('id="uiLoaderOverlay"', false)
+                ->assertSee('class="ui-loader-orbit"', false)
+                ->assertSee('id="uiDialogOverlay"', false)
+                ->assertSee('rebant-logo.png')
+                ->assertDontSee('id="uiTopProgress"', false)
+                ->assertDontSee('class="ui-loader-card"', false)
+                ->assertDontSee('class="ui-loader-brand"', false)
+                ->assertDontSee('onsubmit="return confirm', false)
+                ->assertDontSee('window.confirm(');
+        }
+
+        // Order complete forms use declarative data-confirm attribute
+        $this->withoutVite()
+            ->actingAs($this->adminUser)
+            ->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertSee('data-confirm="Tandai order ORD-UI-01 sebagai selesai?"', false);
+
+        // Business Owner layout has working POST logout form (not dead ownerLogoutForm link)
+        $this->withoutVite()
+            ->actingAs($this->ownerUser)
+            ->get(route('owner.dashboard'))
+            ->assertOk()
+            ->assertSee('action="'.route('logout').'"', false)
+            ->assertDontSee('ownerLogoutForm');
+
+        $this->actingAs($this->ownerUser)
+            ->post(route('logout'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+    }
 }

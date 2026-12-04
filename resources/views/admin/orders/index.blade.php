@@ -294,7 +294,11 @@
 
                             @if ($order->status === \App\Models\Order::STATUS_READY_TO_PACK)
                             <form action="{{ route('admin.orders.complete', $order) }}" method="POST"
-                                onsubmit="return confirm('Tandai order {{ $order->platform_order_no }} sebagai selesai?');">
+                                data-confirm="Tandai order {{ $order->platform_order_no }} sebagai selesai?"
+                                data-confirm-title="Selesaikan Order"
+                                data-confirm-ok="Ya, Tandai Selesai"
+                                data-confirm-tone="primary"
+                                data-loader-text="Menyelesaikan order...">
                                 @csrf
                                 <button type="submit" class="action-button" title="Tandai selesai (Completed)"
                                     style="color:#2F5D24; border-color:#2F5D24;">
@@ -988,7 +992,11 @@
 
         // Cek isian wajib
         if (!orderNo || !date || !platform.value || !customer) {
-            alert('Lengkapi Order ID, tanggal, platform, dan nama pelanggan.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Data Order Belum Lengkap',
+                message: 'Lengkapi Order ID, tanggal, platform, dan nama pelanggan.',
+            });
             return;
         }
 
@@ -999,7 +1007,11 @@
         });
 
         if (incomplete) {
-            alert('Pilih produk dan varian di semua baris.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Varian Belum Dipilih',
+                message: 'Pilih produk dan varian di semua baris.',
+            });
             return;
         }
 
@@ -1032,6 +1044,7 @@
     // Save -> kirim form sungguhan
     document.getElementById('confirmSave').addEventListener('click', function() {
         assignItemNames();
+        window.RebantLoader?.show('Menyimpan order...', { delay: 60, barImmediate: true });
         addOrderForm.submit();
     });
 

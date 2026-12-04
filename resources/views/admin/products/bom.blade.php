@@ -673,7 +673,7 @@ document.addEventListener('DOMContentLoaded', function () {
     materialName.addEventListener('change', syncMaterialSelection);
 
     // EDIT & HAPUS
-    tableBody.addEventListener('click', function (event) {
+    tableBody.addEventListener('click', async function (event) {
 
         const row = event.target.closest('tr');
 
@@ -687,8 +687,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         if (event.target.closest('.bom-action.delete')) {
-            if (confirm(`Yakin ingin menghapus ${row.dataset.name} dari BOM?`)) {
+            const ok = await window.appConfirm({
+                tone: 'danger',
+                title: 'Hapus Bahan dari BOM?',
+                message: `Yakin ingin menghapus ${row.dataset.name} dari BOM?`,
+                confirmText: 'Ya, Hapus',
+                cancelText: 'Batal',
+            });
+
+            if (ok) {
                 deleteForm.action = row.dataset.deleteUrl;
+                window.RebantLoader?.show('Menghapus bahan BOM...', { delay: 60, barImmediate: true });
                 deleteForm.submit();
             }
         }
@@ -699,7 +708,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!materialName.value) {
             event.preventDefault();
-            alert('Silakan pilih bahan mentah.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Bahan Belum Dipilih',
+                message: 'Silakan pilih bahan mentah.',
+            });
             return;
         }
 
@@ -707,7 +720,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (getSelectedMethod() === 'area' && (!option || option.dataset.sheet !== '1')) {
             event.preventDefault();
-            alert('Bahan tipe lembar (Area) belum memiliki ukuran lembar. Lengkapi ukuran lembar di Master Bahan Mentah.');
+            window.appAlert({
+                tone: 'warning',
+                title: 'Ukuran Sheet Belum Diatur',
+                message: 'Bahan tipe lembar (Area) belum memiliki ukuran lembar. Lengkapi ukuran lembar di Master Bahan Mentah.',
+            });
         }
     });
 

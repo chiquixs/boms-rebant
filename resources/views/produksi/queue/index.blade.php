@@ -380,7 +380,7 @@
 
         const queueApi = {
 
-            async fetchRequests() {
+            async fetchRequests(silent = false) {
 
                 // --- Mode backend (aktif jika PQ_CONFIG.apiUrl diisi) ---
                 if (PQ_CONFIG.apiUrl) {
@@ -388,7 +388,8 @@
                     const response = await fetch(PQ_CONFIG.apiUrl, {
                         headers: {
                             'Accept': 'application/json'
-                        }
+                        },
+                        silentLoader: Boolean(silent)
                     });
 
                     if (!response.ok) {
@@ -953,7 +954,7 @@
             );
 
             // Ambil data terbaru dari server tanpa tampilan loading
-            queueApi.fetchRequests()
+            queueApi.fetchRequests(true)
                 .then(function(rows) {
                     state.all = rows;
                     render();
