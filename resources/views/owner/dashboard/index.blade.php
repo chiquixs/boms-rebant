@@ -55,10 +55,6 @@
 
         </div>
 
-        <style>
-
-        </style>
-
     </div>
 
 
@@ -163,7 +159,7 @@
     <div class="owner-dashboard-grid">
 
         {{-- SALES CHART --}}
-        <div class="owner-card">
+        <div class="owner-card owner-chart-card">
             <div class="owner-card-header">
                 <div>
                     <h2>Tren Penjualan</h2>
@@ -173,17 +169,18 @@
 
             <div class="owner-chart-content">
                 <div class="owner-chart-legend" id="ownerChartLegend"></div>
-            </div>
 
-            <div class="owner-chart">
-            <svg id="ownerSalesChart" viewBox="0 0 650 245"
-                role="img" aria-label="Grafik tren penjualan"
-                data-start="{{ $filterStart }}" data-end="{{ $filterEnd }}">
-                <defs id="ownerChartGradients"></defs>
-                <g id="ownerChartGrid"></g>
-                <g id="ownerChartLines"></g>
-                <g id="ownerChartLabels"></g>
-            </svg>
+                <div class="owner-chart">
+                    <svg id="ownerSalesChart" viewBox="0 0 650 320"
+                        role="img" aria-label="Grafik tren penjualan"
+                        data-start="{{ $filterStart }}" data-end="{{ $filterEnd }}"
+                        data-initial-chart="{{ json_encode($initialChartData ?? null) }}">
+                        <defs id="ownerChartGradients"></defs>
+                        <g id="ownerChartGrid"></g>
+                        <g id="ownerChartLines"></g>
+                        <g id="ownerChartLabels"></g>
+                    </svg>
+                </div>
             </div>
         </div>
 
@@ -195,7 +192,7 @@
                     <p>Produk dengan penjualan tertinggi.</p>
                 </div>
 
-                <a href="#" class="owner-view-all">
+                <a href="{{ route('owner.sales-report') }}" class="owner-view-all">
                     Lihat Semua
                     <span>→</span>
                 </a>
@@ -352,7 +349,7 @@
                     <p>Ringkasan stok produk dan bahan baku.</p>
                 </div>
 
-                <a href="#" class="owner-view-all">
+                <a href="{{ route('owner.master-data') }}" class="owner-view-all">
                     Lihat Detail
                     <span>→</span>
                 </a>
@@ -446,11 +443,6 @@
         const defsEl = document.getElementById('ownerChartGradients');
         const container = svg.parentElement;
 
-        const PAD_LEFT = 55,
-            PAD_RIGHT = 620,
-            PAD_TOP = 25,
-            PAD_BOTTOM = 215;
-
         // Layer hover (garis, titik) + tooltip dibuat sekali
         const hoverG = document.createElementNS(NS, 'g');
         hoverG.setAttribute('pointer-events', 'none');
@@ -461,6 +453,10 @@
         container.appendChild(tooltip);
 
         let view = null;
+        let lastData = null;
+        let lastBoxW = 0;
+        let lastBoxH = 0;
+        let resizeRaf = null;
 
         const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -546,6 +542,7 @@
         }
 
         function render(data) {
+            lastData = data;
 
             const series = data.series || [];
             const allValues = series.flatMap(function(s) {
@@ -557,31 +554,54 @@
             const dates = series.length ? series[0].dates : [];
             const n = dates.length;
 
+            // Sesuaikan koordinat SVG terhadap ukuran card sebenarnya agar tidak ada ruang kosong
+            const boxWidth = Math.max(360, Math.round(container.clientWidth || 650));
+            const boxHeight = Math.max(240, Math.round(container.clientHeight || 320));
+            lastBoxW = boxWidth;
+            lastBoxH = boxHeight;
+            svg.setAttribute('viewBox', '0 0 ' + boxWidth + ' ' + boxHeight);
+
+            const padLeft = 48;
+            const padRight = boxWidth - 16;
+            const padTop = 18;
+            const padBottom = boxHeight - 28;
+            const xLabelY = boxHeight - 6;
+
             function xOf(i) {
-                return n <= 1 ? PAD_LEFT : PAD_LEFT + (i / (n - 1)) * (PAD_RIGHT - PAD_LEFT);
+                if (n <= 1) return (padLeft + padRight) / 2;
+                return padLeft + (i / (n - 1)) * (padRight - padLeft);
             }
 
             function yOf(v) {
-                return PAD_BOTTOM - (v / maxVal) * (PAD_BOTTOM - PAD_TOP);
+                return padBottom - (v / maxVal) * (padBottom - padTop);
             }
 
             view = {
                 series: series,
                 dates: dates,
                 n: n,
+                padLeft: padLeft,
+                padRight: padRight,
+                padTop: padTop,
+                padBottom: padBottom,
                 xOf: xOf,
                 yOf: yOf
             };
             hideHover();
 
+            // Legend (render dulu supaya tinggi .owner-chart terukur akurat bila baru terisi)
+            legendEl.innerHTML = series.map(function(s, idx) {
+                return '<div class="owner-legend-item"><span class="owner-legend-dot" style="background:' + COLORS[idx % COLORS.length] + '"></span>' + s.platform + '</div>';
+            }).join('');
+
             // Grid + label Y
             let gridHtml = '';
             let labelsHtml = '';
             for (let i = 0; i <= 4; i++) {
-                const y = PAD_TOP + (i * (PAD_BOTTOM - PAD_TOP) / 4);
+                const y = padTop + (i * (padBottom - padTop) / 4);
                 const val = maxVal - (i * scale.step);
-                gridHtml += '<line class="owner-chart-gridline" x1="' + PAD_LEFT + '" y1="' + y + '" x2="' + PAD_RIGHT + '" y2="' + y + '"/>';
-                labelsHtml += '<text class="owner-chart-label" x="5" y="' + (y + 4) + '">' + fmtShort(val) + '</text>';
+                gridHtml += '<line class="owner-chart-gridline" x1="' + padLeft + '" y1="' + y + '" x2="' + padRight + '" y2="' + y + '"/>';
+                labelsHtml += '<text class="owner-chart-label" x="2" y="' + (y + 4) + '">' + fmtShort(val) + '</text>';
             }
             gridG.innerHTML = gridHtml;
 
@@ -600,9 +620,14 @@
                     };
                 });
 
+                if (n === 1 && points.length === 1) {
+                    linesHtml += '<circle cx="' + points[0].x + '" cy="' + points[0].y + '" r="4.5" fill="' + color + '" stroke="#fff" stroke-width="2"/>';
+                    return;
+                }
+
                 const linePath = smoothPath(points);
                 if (!linePath) return;
-                const areaPath = linePath + ' L ' + xOf(n - 1) + ' ' + PAD_BOTTOM + ' L ' + xOf(0) + ' ' + PAD_BOTTOM + ' Z';
+                const areaPath = linePath + ' L ' + xOf(n - 1) + ' ' + padBottom + ' L ' + xOf(0) + ' ' + padBottom + ' Z';
 
                 gradsHtml += '<linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1">' +
                     '<stop offset="0%" stop-color="' + color + '" stop-opacity=".18"/>' +
@@ -615,19 +640,14 @@
             defsEl.innerHTML = gradsHtml;
             linesG.innerHTML = linesHtml;
 
-            // Label X: 4 titik merata, tanpa duplikat
+            // Label X: hingga 4 titik merata, tanpa duplikat
             const tickIdx = Array.from(new Set([0, Math.floor((n - 1) / 3), Math.floor(2 * (n - 1) / 3), n - 1]));
             tickIdx.forEach(function(i, k) {
                 if (i < 0 || i >= n) return;
-                const anchor = k === 0 ? 'start' : (k === tickIdx.length - 1 ? 'end' : 'middle');
-                labelsHtml += '<text class="owner-chart-label" x="' + xOf(i) + '" y="237" text-anchor="' + anchor + '">' + fmtDate(dates[i]) + '</text>';
+                const anchor = tickIdx.length === 1 ? 'middle' : (k === 0 ? 'start' : (k === tickIdx.length - 1 ? 'end' : 'middle'));
+                labelsHtml += '<text class="owner-chart-label" x="' + xOf(i) + '" y="' + xLabelY + '" text-anchor="' + anchor + '">' + fmtDate(dates[i]) + '</text>';
             });
             labelsG.innerHTML = labelsHtml;
-
-            // Legend
-            legendEl.innerHTML = series.map(function(s, idx) {
-                return '<div class="owner-legend-item"><span class="owner-legend-dot" style="background:' + COLORS[idx % COLORS.length] + '"></span>' + s.platform + '</div>';
-            }).join('');
         }
 
         // ---------- HOVER ----------
@@ -638,10 +658,10 @@
 
         function showHover(i) {
             const x = view.xOf(i);
-            let html = '<line x1="' + x + '" y1="' + PAD_TOP + '" x2="' + x + '" y2="' + PAD_BOTTOM +
+            let html = '<line x1="' + x + '" y1="' + view.padTop + '" x2="' + x + '" y2="' + view.padBottom +
                 '" stroke="#C9CCC3" stroke-width="1" stroke-dasharray="3 3"/>';
 
-            let minY = PAD_BOTTOM;
+            let minY = view.padBottom;
             let rows = '';
 
             view.series.forEach(function(s, idx) {
@@ -685,17 +705,36 @@
             pt.y = e.clientY;
             const p = pt.matrixTransform(ctm.inverse());
 
-            if (p.x < PAD_LEFT - 15 || p.x > PAD_RIGHT + 15 || p.y < PAD_TOP - 15 || p.y > PAD_BOTTOM + 15) {
+            if (p.x < view.padLeft - 15 || p.x > view.padRight + 15 || p.y < view.padTop - 15 || p.y > view.padBottom + 15) {
                 hideHover();
                 return;
             }
 
-            const ratio = (p.x - PAD_LEFT) / (PAD_RIGHT - PAD_LEFT);
+            const ratio = (p.x - view.padLeft) / Math.max(1, view.padRight - view.padLeft);
             const i = view.n <= 1 ? 0 : Math.max(0, Math.min(view.n - 1, Math.round(ratio * (view.n - 1))));
             showHover(i);
         });
 
         svg.addEventListener('pointerleave', hideHover);
+
+        function scheduleResizeRender() {
+            if (!lastData) return;
+            const nextW = Math.max(360, Math.round(container.clientWidth || 650));
+            const nextH = Math.max(240, Math.round(container.clientHeight || 320));
+            if (Math.abs(nextW - lastBoxW) <= 1 && Math.abs(nextH - lastBoxH) <= 1) return;
+
+            if (resizeRaf) cancelAnimationFrame(resizeRaf);
+            resizeRaf = requestAnimationFrame(function() {
+                resizeRaf = null;
+                render(lastData);
+            });
+        }
+
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(scheduleResizeRender).observe(container);
+        } else {
+            window.addEventListener('resize', scheduleResizeRender);
+        }
 
         // ---------- LOAD DATA ----------
         async function load(start, end) {
@@ -710,7 +749,12 @@
         }
 
 
-        const INITIAL_CHART_DATA = @json($initialChartData ?? null);
+        let INITIAL_CHART_DATA = null;
+        try {
+            INITIAL_CHART_DATA = JSON.parse(svg.dataset.initialChart || 'null');
+        } catch (e) {
+            INITIAL_CHART_DATA = null;
+        }
 
         if (INITIAL_CHART_DATA && Array.isArray(INITIAL_CHART_DATA.series)) {
             render(INITIAL_CHART_DATA);

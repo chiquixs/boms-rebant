@@ -1362,4 +1362,129 @@ class QueryOptimizationTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_owner_dashboard_metrics_growth_and_chart_card_layout_are_accurate(): void
+    {
+        $category = Category::create(['name' => 'Frame']);
+        $shopee = Platform::create(['name' => 'Shopee']);
+        $tiktok = Platform::create(['name' => 'TikTok Shop']);
+
+        $group = ProductGroup::create([
+            'code' => 'FRM-01',
+            'name' => 'Frame Kayu',
+            'category_id' => $category->id,
+            'production_method' => 'MTS',
+            'price' => 50000,
+            'is_active' => true,
+        ]);
+
+        $product = Product::create([
+            'group_id' => $group->id,
+            'sku' => 'FRM-01-V1',
+            'variant_name' => 'Natural',
+            'current_stock' => 2,
+            'min_stock' => 5,
+            'is_active' => true,
+        ]);
+
+        RawMaterial::create([
+            'code' => 'MAT-01',
+            'name' => 'Kayu',
+            'unit' => 'lembar',
+            'material_type' => 'SHEET',
+            'sheet_length_cm' => 100,
+            'sheet_width_cm' => 100,
+            'current_stock' => 3,
+            'safety_stock' => 5,
+            'target_stock' => 10,
+            'is_active' => true,
+        ]);
+
+        // Periode sebelumnya: 2 pcs, Rp 100.000, 1 order
+        $prevOrder = Order::create([
+            'platform_id' => $shopee->id,
+            'created_by' => $this->adminUser->id,
+            'platform_order_no' => 'ORD-PREV-1',
+            'order_date' => '2026-10-20',
+            'customer_name' => 'Prev Cust',
+            'status' => Order::STATUS_COMPLETED,
+            'total_amount' => 100000,
+        ]);
+        OrderItem::create([
+            'order_id' => $prevOrder->id,
+            'product_id' => $product->id,
+            'sku_snapshot' => $product->sku,
+            'product_name_snapshot' => $group->name,
+            'qty' => 2,
+            'unit_price' => 50000,
+            'subtotal' => 100000,
+            'production_method' => 'MTS',
+        ]);
+
+        // Periode aktif (2026-11-06..2026-12-05): 5 pcs, Rp 250.000, 2 order (Shopee + TikTok)
+        $currShopee = Order::create([
+            'platform_id' => $shopee->id,
+            'created_by' => $this->adminUser->id,
+            'platform_order_no' => 'ORD-CURR-1',
+            'order_date' => '2026-11-20',
+            'customer_name' => 'Curr Shopee',
+            'status' => Order::STATUS_COMPLETED,
+            'total_amount' => 150000,
+        ]);
+        OrderItem::create([
+            'order_id' => $currShopee->id,
+            'product_id' => $product->id,
+            'sku_snapshot' => $product->sku,
+            'product_name_snapshot' => $group->name,
+            'qty' => 3,
+            'unit_price' => 50000,
+            'subtotal' => 150000,
+            'production_method' => 'MTS',
+        ]);
+
+        $currTiktok = Order::create([
+            'platform_id' => $tiktok->id,
+            'created_by' => $this->adminUser->id,
+            'platform_order_no' => 'ORD-CURR-2',
+            'order_date' => '2026-11-25',
+            'customer_name' => 'Curr TikTok',
+            'status' => Order::STATUS_READY_TO_PACK,
+            'total_amount' => 100000,
+        ]);
+        OrderItem::create([
+            'order_id' => $currTiktok->id,
+            'product_id' => $product->id,
+            'sku_snapshot' => $product->sku,
+            'product_name_snapshot' => $group->name,
+            'qty' => 2,
+            'unit_price' => 50000,
+            'subtotal' => 100000,
+            'production_method' => 'MTS',
+        ]);
+
+        $response = $this->withoutVite()
+            ->actingAs($this->ownerUser)
+            ->get(route('owner.dashboard', [
+                'start' => '2026-11-06',
+                'end' => '2026-12-05',
+            ]));
+
+        $response->assertOk()
+            ->assertSee('class="owner-card owner-chart-card"', false)
+            ->assertSee('ResizeObserver')
+            ->assertSee(route('owner.sales-report'), false)
+            ->assertSee(route('owner.master-data'), false)
+            ->assertViewHas('totalQty', 5)
+            ->assertViewHas('qtyGrowth', 150.0)
+            ->assertViewHas('totalSales', 250000.0)
+            ->assertViewHas('salesGrowth', 150.0)
+            ->assertViewHas('totalOrders', 2)
+            ->assertViewHas('orderGrowth', 100.0)
+            ->assertViewHas('lowStockCount', 1)
+            ->assertViewHas('lowMaterialCount', 1);
+
+        $chartData = $response->viewData('initialChartData');
+        $chartSum = collect($chartData['series'])->sum(fn (array $s): float => array_sum($s['values']));
+        $this->assertSame(250000.0, $chartSum);
+    }
 }
