@@ -1687,3 +1687,409 @@ body.sidebar-booting .admin-main {
         width: 100%;
     }
 }
+
+/* =========================================================
+   DROPDOWN (SELECT) SESUAI GAYA SISTEM
+========================================================= */
+
+/* Cadangan untuk browser lama: warna pilihan yang sedang dipakai */
+
+select option {
+    background: var(--white);
+    color: var(--text);
+}
+
+select option:checked {
+    background: linear-gradient(var(--green-light), var(--green-light));
+    color: var(--green-dark);
+}
+
+
+/* Chrome 135+ (base-select): seluruh daftar bisa digaya */
+
+@supports (appearance: base-select) {
+
+    /* :not(#x) menaikkan spesifisitas agar menang atas appearance:none di tiap halaman */
+
+    select:not(#x),
+    select:not(#x)::picker(select) {
+        appearance: base-select;
+    }
+
+    /* satu panah saja: panah buatan halaman dimatikan, diganti panah bawaan mode ini */
+
+    select:not(#x) {
+        background-image: none;
+    }
+
+    select:not(#x)::picker-icon {
+        margin-left: auto;
+
+        color: #313928;
+
+        transition: rotate 0.2s ease;
+    }
+
+    select:not(#x):open::picker-icon {
+        rotate: 180deg;
+    }
+
+    /* daftar pilihan */
+
+    select:not(#x)::picker(select) {
+        max-height: 300px;
+        margin-top: 6px;
+        padding: 6px;
+
+        background: #70bd64;
+
+        border: 1px solid var(--border);
+        border-radius: 12px;
+
+        box-shadow: 0 12px 32px rgba(37, 40, 35, 0.14);
+
+        opacity: 0;
+        transform: translateY(-6px);
+
+        transition:
+            opacity 0.18s ease,
+            transform 0.18s ease,
+            overlay 0.18s allow-discrete,
+            display 0.18s allow-discrete;
+    }
+
+    select:not(#x)::picker(select):popover-open {
+        opacity: 1;
+        transform: none;
+    }
+
+    @starting-style {
+
+        select:not(#x)::picker(select):popover-open {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+    }
+
+    /* tiap pilihan */
+
+    select:not(#x) option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        padding: 9px 12px;
+
+        border-radius: 8px;
+
+        background: transparent;
+        color: #fff;
+
+        font-family: 'DM Sans', sans-serif;
+        font-size: 12px;
+        font-weight: 500;
+
+        cursor: pointer;
+
+        transition:
+            background 0.15s ease,
+            color 0.15s ease;
+    }
+
+    select:not(#x) option:hover,
+    select:not(#x) option:focus {
+        background: #F6FAF3;
+        color: var(--green-dark);
+    }
+
+    select:not(#x) option:checked {
+        background: var(--green-light);
+        color: var(--green-dark);
+
+        font-weight: 600;
+    }
+
+    /* tanda centang di kanan, warna hijau */
+
+    select:not(#x) option::checkmark {
+        order: 1;
+        margin-left: auto;
+
+        color: var(--green-dark);
+    }
+
+    select:not(#x) option:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+        select:not(#x)::picker(select),
+        select:not(#x)::picker-icon,
+        select:not(#x) option {
+            transition: none;
+        }
+    }
+}
+
+/* =========================================================
+   PERBAIKAN TEKS TOMBOL DROPDOWN (rata tengah + ukuran font)
+========================================================= */
+
+@supports (appearance: base-select) {
+
+    select:not(#x) {
+        --select-font-size: 13px;
+
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+
+        line-height: 1.2;
+
+        font-family: 'DM Sans', sans-serif;
+        font-size: var(--select-font-size);
+        font-weight: 500;
+    }
+
+    /* teks pilihan yang sedang terpilih di dalam tombol */
+
+    select:not(#x) selectedcontent {
+        flex: 1;
+        min-width: 0;
+
+        display: flex;
+        align-items: center;
+
+        overflow: hidden;
+
+        font: inherit;
+        line-height: inherit;
+
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    select:not(#x)::picker-icon {
+        flex-shrink: 0;
+
+        display: flex;
+        align-items: center;
+    }
+
+    /* daftar pilihan ikut ukuran yang sama */
+
+    select:not(#x) option {
+        font-size: var(--select-font-size);
+    }
+}
+
+
+
+/* =========================================================
+   MODAL DETAIL PRODUK: HEADER HIJAU TUA
+========================================================= */
+
+#spdOverlay .pe-header {
+    background: var(--green-dark);
+
+    border-bottom-color: var(--green-dark);
+}
+
+#spdOverlay .pe-header-icon {
+    background: rgba(255, 255, 255, 0.16);
+
+    color: #fff;
+}
+
+#spdOverlay .pe-header-text h2 {
+    color: #fff;
+}
+
+#spdOverlay .pe-header-text p {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+#spdOverlay .pe-header-text strong {
+    color: #fff;
+}
+
+#spdOverlay .pe-close {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+#spdOverlay .pe-close:hover {
+    background: rgba(255, 255, 255, 0.16);
+
+    color: #fff;
+}
+
+#spdOverlay .pe-close:focus-visible {
+    outline-color: #fff;
+}
+
+/* =========================================================
+   KALENDER (FLATPICKR) SESUAI GAYA SISTEM
+========================================================= */
+
+/* kolom tanggal: ikon kalender hijau di kanan */
+
+input.flatpickr-input:not([type="hidden"]) {
+    padding-right: 36px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23526A48' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+
+    cursor: pointer;
+}
+
+/* kotak kalender */
+
+body .flatpickr-calendar {
+    font-family: 'DM Sans', sans-serif;
+
+    overflow: hidden;
+
+    background: #c5cabf;
+
+    border: 1px solid var(--border);
+    border-radius: 16px;
+
+    box-shadow: 0 16px 40px rgba(37, 40, 35, 0.16);
+}
+
+body .flatpickr-calendar::before,
+body .flatpickr-calendar::after {
+    display: none;
+}
+
+/* header bulan: hijau tua */
+
+body .flatpickr-months {
+    padding: 10px 8px 8px;
+
+    background: var(--green-dark);
+}
+
+body .flatpickr-months .flatpickr-month {
+    height: 36px;
+
+    color: #fff;
+    fill: #fff;
+}
+
+body .flatpickr-current-month {
+    padding-top: 6px;
+
+    color: #fff;
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+body .flatpickr-current-month span.cur-month,
+body .flatpickr-current-month input.cur-year {
+    color: #fff;
+
+    font-weight: 700;
+}
+
+body .flatpickr-current-month span.cur-month:hover {
+    background: transparent;
+}
+
+body .numInputWrapper:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+body .numInputWrapper span.arrowUp:after {
+    border-bottom-color: #fff;
+}
+
+body .numInputWrapper span.arrowDown:after {
+    border-top-color: #fff;
+}
+
+body .flatpickr-months .flatpickr-prev-month,
+body .flatpickr-months .flatpickr-next-month {
+    top: 8px;
+
+    color: #fff;
+    fill: #fff;
+}
+
+body .flatpickr-months .flatpickr-prev-month:hover svg,
+body .flatpickr-months .flatpickr-next-month:hover svg {
+    fill: var(--yellow);
+}
+
+/* nama hari */
+
+body .flatpickr-weekdays {
+    background: var(--green-light);
+}
+
+body span.flatpickr-weekday {
+    background: transparent;
+
+    color: var(--green-dark);
+
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* tanggal */
+
+body .flatpickr-day {
+    height: 38px;
+    line-height: 38px;
+
+    border-radius: 10px;
+
+    color: var(--text);
+
+    font-weight: 500;
+}
+
+body .flatpickr-day:hover,
+body .flatpickr-day:focus {
+    background: var(--green-light);
+    border-color: var(--green-light);
+
+    color: var(--green-dark);
+}
+
+body .flatpickr-day.today {
+    border-color: var(--green);
+}
+
+body .flatpickr-day.today:hover {
+    background: var(--green-light);
+    border-color: var(--green);
+
+    color: var(--green-dark);
+}
+
+body .flatpickr-day.selected,
+body .flatpickr-day.selected:hover,
+body .flatpickr-day.selected:focus {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+
+    color: #fff;
+}
+
+body .flatpickr-day.prevMonthDay,
+body .flatpickr-day.nextMonthDay {
+    color: #B7BAB2;
+}
+
+body .flatpickr-day.flatpickr-disabled,
+body .flatpickr-day.flatpickr-disabled:hover {
+    background: transparent;
+
+    color: #CDD0C8;
+}
