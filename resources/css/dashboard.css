@@ -1110,3 +1110,87 @@ a.dashboard-procurement-item:focus-visible {
         transform: none;
     }
 }
+
+/* =========================================================
+   TOMBOL TANGGAL + BARIS JUDUL PANEL: HIJAU TUA
+========================================================= */
+
+/* ---------- Tombol tanggal ---------- */
+
+.dashboard-date {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+    color: #fff;
+
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.dashboard-date svg {
+    color: #fff;
+}
+
+.dashboard-date:hover {
+    transform: translateY(-2px);
+
+    background: #455C3D;
+    border-color: #455C3D;
+
+    box-shadow: 0 6px 14px rgba(82, 106, 72, 0.25);
+}
+
+.dashboard-date:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+/* ---------- Baris judul panel ---------- */
+
+.dashboard-card-header {
+    background: var(--green-dark);
+}
+
+.dashboard-card-header h2 {
+    color: #fff;
+}
+
+.dashboard-card-header p {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+/* link tujuan tetap berupa teks, hanya warnanya menyesuaikan latar */
+
+.dashboard-view-all {
+    color: #fff;
+    opacity: 0.85;
+}
+
+.dashboard-view-all:hover {
+    opacity: 1;
+}
+
+.dashboard-view-all span {
+    display: inline-block;
+    transition: transform 0.2s ease;
+}
+
+.dashboard-view-all:hover span {
+    transform: translateX(3px);
+}
+
+.dashboard-view-all:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .dashboard-date:hover,
+    .dashboard-view-all:hover span {
+        transform: none;
+    }
+}
