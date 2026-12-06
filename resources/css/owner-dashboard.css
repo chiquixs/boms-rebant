@@ -227,8 +227,16 @@
    SALES CHART
 ======================================== */
 
+.owner-chart-card {
+    display: flex;
+    flex-direction: column;
+}
+
 .owner-chart-content {
-    padding: 16px 17px 13px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 17px 14px;
 }
 
 .owner-chart-filter {
@@ -288,14 +296,19 @@
 }
 
 .owner-chart {
+    position: relative;
+    flex: 1;
+    min-height: 255px;
     width: 100%;
     overflow: hidden;
 }
 
 .owner-chart svg {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
 }
 
 .owner-chart-gridline {
@@ -764,10 +777,6 @@
     .owner-production-status {
         width: 100%;
     }
-}
-
- .owner-chart {
-    position: relative;
 }
 
 .owner-chart-tooltip {
