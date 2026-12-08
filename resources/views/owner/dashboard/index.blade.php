@@ -401,22 +401,17 @@
                 </div>
 
 
-                @if ($lowMaterialCount > 0)
-                <div class="owner-inventory-alert">
-                    <svg width="19" height="19" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="1.8">
-                        <path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z" />
-                        <path d="M12 9v4M12 17h.01" />
-                    </svg>
+                    @if ($lowMaterialCount > 0)
+                        <div class="owner-inventory-alert">
+                            <svg width="19" height="19" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z" />
+                                <path d="M12 9v4M12 17h.01" />
+                            </svg>
 
-                    <span>{{ $lowMaterialCount }} bahan baku mencapai stok minimum</span>
-
-                    <svg width="15" height="15" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="m9 18 6-6-6-6" />
-                    </svg>
-                </div>
-                @endif
+                            <span>{{ $lowMaterialCount }} bahan baku mencapai stok minimum</span>
+                        </div>
+                    @endif
 
             </div>
 
