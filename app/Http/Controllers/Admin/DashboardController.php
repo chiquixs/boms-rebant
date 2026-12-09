@@ -33,11 +33,21 @@ class DashboardController extends Controller
             ],
             "admin_dashboard:{$hostKey}",
             function (): array {
-                $orderCounts = DB::table('orders')
-                    ->whereIn('status', ['NEW', 'WAITING_PRODUCTION'])
-                    ->selectRaw('status, count(*) as total')
-                    ->groupBy('status')
-                    ->pluck('total', 'status');
+                $today = now()->toDateString();
+                $tomorrow = now()->addDay()->toDateString();
+                $todayStart = now()->startOfDay()->toDateTimeString();
+
+                $orderSummary = DB::table('orders')
+                    ->where('status', '!=', 'COMPLETED')
+                    ->selectRaw(
+                        "SUM(CASE WHEN status = 'NEW' OR (order_date >= ? AND order_date < ?) OR created_at >= ? THEN 1 ELSE 0 END) as new_orders, "
+                        ."SUM(CASE WHEN status = 'WAITING_PRODUCTION' THEN 1 ELSE 0 END) as waiting_production",
+                        [$today, $tomorrow, $todayStart]
+                    )
+                    ->first();
+
+                $newOrdersCount = (int) ($orderSummary->new_orders ?? 0);
+                $waitingProductionCount = (int) ($orderSummary->waiting_production ?? 0);
 
                 $lowVariants = DB::table('products as p')
                     ->join('product_groups as g', 'g.id', '=', 'p.group_id')
@@ -57,24 +67,35 @@ class DashboardController extends Controller
                     ])
                     ->get();
 
-                $lowMaterials = DB::table('raw_materials')
-                    ->where('is_active', true)
-                    ->whereColumn('current_stock', '<', 'safety_stock')
-                    ->orderByRaw('(current_stock * 1.0) / safety_stock')
+                $activePoByMaterial = DB::table('purchase_order_items as poi')
+                    ->join('purchase_orders as po', 'po.id', '=', 'poi.purchase_order_id')
+                    ->whereIn('po.status', [
+                        PurchaseOrder::STATUS_ORDERED,
+                        PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
+                    ])
+                    ->groupBy('poi.raw_material_id')
+                    ->selectRaw('poi.raw_material_id, COALESCE(SUM(CASE WHEN poi.qty_ordered > poi.qty_received THEN poi.qty_ordered - poi.qty_received ELSE 0 END), 0) as on_order_qty');
+
+                $lowMaterials = DB::table('raw_materials as rm')
+                    ->leftJoinSub($activePoByMaterial, 'po_act', 'po_act.raw_material_id', '=', 'rm.id')
+                    ->where('rm.is_active', true)
+                    ->whereColumn('rm.current_stock', '<', 'rm.safety_stock')
+                    ->orderByRaw('(rm.current_stock * 1.0) / rm.safety_stock')
                     ->select([
-                        'name',
-                        'material_type',
-                        'unit',
-                        'current_stock',
-                        'safety_stock',
-                        'target_stock',
+                        'rm.name',
+                        'rm.material_type',
+                        'rm.unit',
+                        'rm.current_stock',
+                        'rm.safety_stock',
+                        'rm.target_stock',
+                        DB::raw('COALESCE(po_act.on_order_qty, 0) as on_order_qty'),
                     ])
                     ->get();
 
                 // ---------- Kartu ringkasan ----------
                 $summary = [
-                    'new_orders' => (int) ($orderCounts['NEW'] ?? 0),
-                    'waiting_production' => (int) ($orderCounts['WAITING_PRODUCTION'] ?? 0),
+                    'new_orders' => $newOrdersCount,
+                    'waiting_production' => $waitingProductionCount,
                     'low_variants' => $lowVariants->count(),
                     'restock' => $lowMaterials->count(),
                 ];
@@ -139,13 +160,26 @@ class DashboardController extends Controller
 
                 // ---------- Procurement: rekomendasi restock + PO terbaru ----------
                 $restockItems = $lowMaterials->take(2)
-                    ->map(fn (object $m): array => [
-                        'name' => $m->name,
-                        'detail' => 'Stok '.$this->num($m->current_stock).' '.$m->unit
+                    ->map(function (object $m): array {
+                        $baseRec = max((float) $m->target_stock - (float) $m->current_stock, 0);
+                        $onOrder = max((float) $m->on_order_qty, 0);
+                        $remaining = max($baseRec - $onOrder, 0);
+
+                        $detail = 'Stok '.$this->num($m->current_stock).' '.$m->unit
                             .' · Safety '.$this->num($m->safety_stock).' '.$m->unit
-                            .' · Target '.$this->num($m->target_stock).' '.$m->unit,
-                        'recommend' => '+'.$this->num(max($m->target_stock - $m->current_stock, 0)).' '.$m->unit,
-                    ]);
+                            .' · Target '.$this->num($m->target_stock).' '.$m->unit;
+
+                        if ($onOrder > 0) {
+                            $detail .= ' · Dalam PO '.$this->num($onOrder).' '.$m->unit;
+                        }
+
+                        return [
+                            'name' => $m->name,
+                            'detail' => $detail,
+                            'recommend' => '+'.$this->num($remaining).' '.$m->unit,
+                            'is_covered' => $onOrder > 0 && $remaining <= 0,
+                        ];
+                    });
 
                 $poItemTotals = DB::table('purchase_order_items')
                     ->selectRaw('purchase_order_id, COALESCE(SUM(qty_ordered * unit_price), 0) as total_amount')
