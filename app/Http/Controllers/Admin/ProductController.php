@@ -25,18 +25,20 @@ class ProductController extends Controller
     {
         $queryKey = md5(json_encode($request->query()));
 
+        $likeOp = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
         $payload = BomsCache::remember(
             [BomsCache::DOMAIN_CATALOG, BomsCache::DOMAIN_MATERIALS],
             "admin_products:{$queryKey}",
-            function () use ($request): array {
+            function () use ($request, $likeOp): array {
                 $groups = ProductGroup::with([
                     'category',
                     'products' => fn ($q) => $q->orderBy('variant_name'),
                     'materials.rawMaterial',
                 ])
                     ->when($request->filled('search'), fn ($q) => $q->where(fn ($w) => $w
-                        ->where('name', 'ilike', '%'.$request->search.'%')
-                        ->orWhere('code', 'ilike', '%'.$request->search.'%')))
+                        ->where('name', $likeOp, '%'.$request->search.'%')
+                        ->orWhere('code', $likeOp, '%'.$request->search.'%')))
                     ->when($request->filled('category'), fn ($q) => $q->where('category_id', $request->category))
                     ->when($request->filled('type'), fn ($q) => $q->where('production_method', strtoupper($request->type)))
                     ->orderBy('name')

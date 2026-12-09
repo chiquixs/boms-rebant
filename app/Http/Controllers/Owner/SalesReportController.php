@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Support\BomsCache;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class SalesReportController extends Controller
 {
@@ -46,8 +47,11 @@ class SalesReportController extends Controller
             "owner_sales_report:{$start}:{$end}",
             function () use ($start, $end): array {
                 // Semua status dikirim. Penyaringan COMPLETED dilakukan di JS.
+                $endExcl = Carbon::parse($end)->addDay()->toDateString();
+
                 $orders = Order::with(['platform', 'items.product.group'])
-                    ->whereBetween('order_date', [$start, $end])
+                    ->where('order_date', '>=', $start)
+                    ->where('order_date', '<', $endExcl)
                     ->orderBy('order_date')
                     ->orderBy('id')
                     ->get();

@@ -26,12 +26,14 @@ class OrderController extends Controller
     {
         $pageKey = md5(json_encode([$request->url(), $request->query()]));
 
+        $likeOp = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
         $ordersPayload = BomsCache::remember(
             [BomsCache::DOMAIN_ORDERS, BomsCache::DOMAIN_CATALOG],
             "admin_orders_page:{$pageKey}",
-            function () use ($request): array {
+            function () use ($request, $likeOp): array {
                 $paginator = Order::with('platform')
-                    ->when($request->filled('search'), fn ($q) => $q->where('platform_order_no', 'ilike', '%'.$request->search.'%'))
+                    ->when($request->filled('search'), fn ($q) => $q->where('platform_order_no', $likeOp, '%'.$request->search.'%'))
                     ->when($request->filled('platform'), fn ($q) => $q->where('platform_id', $request->platform))
                     ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
                     ->orderByDesc('order_date')
