@@ -21,9 +21,9 @@ class DemoUserSeeder extends Seeder
         }
 
         $accounts = [
-            ['owner', 'Owner REBANT', 'owner@rebant.test'],
+            ['bisnis owner', 'Owner REBANT', 'owner@rebant.test'],
             ['admin', 'Admin REBANT', 'admin@rebant.test'],
-            ['production', 'Production REBANT', 'production@rebant.test'],
+            ['produksi', 'Production REBANT', 'production@rebant.test'],
         ];
 
         foreach ($accounts as [$role, $name, $email]) {

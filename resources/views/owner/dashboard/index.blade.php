@@ -259,7 +259,7 @@
                     <p>Status produksi dan antrean terbaru.</p>
                 </div>
 
-                <a href="#" class="owner-view-all">
+                <a href="{{ route('owner.activity-log', ['category' => 'production']) }}" class="owner-view-all">
                     Lihat Semua
                     <span>→</span>
                 </a>

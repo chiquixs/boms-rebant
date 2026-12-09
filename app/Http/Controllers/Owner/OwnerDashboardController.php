@@ -48,6 +48,8 @@ class OwnerDashboardController extends Controller
 
                 $prevEnd = Carbon::parse($start)->subDay()->toDateString();
                 $prevStart = Carbon::parse($prevEnd)->subDays($days - 1)->toDateString();
+                $endExcl = Carbon::parse($end)->addDay()->toDateString();
+                $prevEndExcl = Carbon::parse($prevEnd)->addDay()->toDateString();
 
                 $todayStart = now()->startOfDay()->toDateTimeString();
                 $todayEnd = now()->endOfDay()->toDateTimeString();
@@ -72,18 +74,18 @@ class OwnerDashboardController extends Controller
                         pr.urgent_count
                     FROM (
                         SELECT
-                            COALESCE(SUM(CASE WHEN order_date BETWEEN ? AND ? THEN 1 ELSE 0 END), 0) AS total_orders,
-                            COALESCE(SUM(CASE WHEN order_date BETWEEN ? AND ? THEN 1 ELSE 0 END), 0) AS prev_orders,
-                            COALESCE(SUM(CASE WHEN order_date BETWEEN ? AND ? THEN total_amount ELSE 0 END), 0) AS total_sales,
-                            COALESCE(SUM(CASE WHEN order_date BETWEEN ? AND ? THEN total_amount ELSE 0 END), 0) AS prev_sales
+                            COALESCE(SUM(CASE WHEN order_date >= ? AND order_date < ? THEN 1 ELSE 0 END), 0) AS total_orders,
+                            COALESCE(SUM(CASE WHEN order_date >= ? AND order_date < ? THEN 1 ELSE 0 END), 0) AS prev_orders,
+                            COALESCE(SUM(CASE WHEN order_date >= ? AND order_date < ? THEN total_amount ELSE 0 END), 0) AS total_sales,
+                            COALESCE(SUM(CASE WHEN order_date >= ? AND order_date < ? THEN total_amount ELSE 0 END), 0) AS prev_sales
                         FROM orders
-                        WHERE order_date BETWEEN ? AND ?
+                        WHERE order_date >= ? AND order_date < ?
                     ) o
                     CROSS JOIN (
                         SELECT COALESCE(SUM(oi.qty), 0) AS prev_qty
                         FROM order_items oi
                         INNER JOIN orders ord ON ord.id = oi.order_id
-                        WHERE ord.order_date BETWEEN ? AND ?
+                        WHERE ord.order_date >= ? AND ord.order_date < ?
                     ) oi
                     CROSS JOIN (
                         SELECT
@@ -111,17 +113,17 @@ class OwnerDashboardController extends Controller
                     ) pr
                 ', [
                     $start,
-                    $end,
+                    $endExcl,
                     $prevStart,
-                    $prevEnd,
+                    $prevEndExcl,
                     $start,
-                    $end,
+                    $endExcl,
                     $prevStart,
-                    $prevEnd,
+                    $prevEndExcl,
                     $prevStart,
-                    $end,
+                    $endExcl,
                     $prevStart,
-                    $prevEnd,
+                    $prevEndExcl,
                     true,
                     true,
                     ProductionRequest::STATUS_WAITING,
@@ -160,7 +162,8 @@ class OwnerDashboardController extends Controller
                     ->join('orders as o', 'o.id', '=', 'oi.order_id')
                     ->leftJoin('products as p', 'p.id', '=', 'oi.product_id')
                     ->leftJoin('product_groups as g', 'g.id', '=', 'p.group_id')
-                    ->whereBetween('o.order_date', [$start, $end])
+                    ->where('o.order_date', '>=', $start)
+                    ->where('o.order_date', '<', $endExcl)
                     ->select([
                         'oi.product_id',
                         'oi.qty',
@@ -285,8 +288,11 @@ class OwnerDashboardController extends Controller
             function () use ($start, $end): array {
                 $platforms = Platform::orderBy('name')->get(['id', 'name']);
 
+                $chartEndExcl = Carbon::parse($end)->addDay()->toDateString();
+
                 $rows = Order::selectRaw('platform_id, order_date, SUM(total_amount) as total')
-                    ->whereBetween('order_date', [$start, $end])
+                    ->where('order_date', '>=', $start)
+                    ->where('order_date', '<', $chartEndExcl)
                     ->groupBy('platform_id', 'order_date')
                     ->get();
 
@@ -299,7 +305,7 @@ class OwnerDashboardController extends Controller
                     }
 
                     foreach ($rows->where('platform_id', $platform->id) as $row) {
-                        $byDate[$row->order_date->toDateString()] = (float) $row->total;
+                        $byDate[$row->order_date->toDateString()] += (float) $row->total;
                     }
 
                     $series[] = [

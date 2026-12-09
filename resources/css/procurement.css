@@ -435,6 +435,47 @@
     white-space: nowrap;
 }
 
+.procurement-recommendation.is-covered {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.procurement-restock-note {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 8px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.procurement-status-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.procurement-restock-po {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 8px;
+}
+
+.procurement-restock-po:hover .procurement-restock-po-meta {
+    color: var(--green-dark);
+    text-decoration: underline;
+}
+
+.procurement-restock-po-meta {
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .procurement-stock-status {
     display: inline-flex;
     align-items: center;
@@ -572,6 +613,11 @@
 .procurement-po-status.received {
     background: var(--green-light);
     color: var(--green-dark);
+}
+
+.procurement-po-status.partial {
+    background: #FFF1C2;
+    color: #7A6728;
 }
 
 
@@ -1625,12 +1671,96 @@ body.modal-open {
     border-radius: 0;
 }
 
+.procurement-table-wrapper:has(~ .procurement-footer:not([hidden])) {
+    border-radius: 0;
+}
+
+.procurement-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+}
+
+.procurement-footer[hidden] {
+    display: none;
+}
+
+.procurement-footer > span {
+    color: var(--text-muted);
+    font-size: 9px;
+}
+
+.procurement-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.procurement-pagination button {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--white);
+    color: #858881;
+    font-family: inherit;
+    font-size: 10px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.procurement-pagination button:hover:not(:disabled):not(.active) {
+    color: var(--green-dark);
+    border-color: #CBD8C4;
+}
+
+.procurement-pagination button.active {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+    color: var(--white);
+    font-weight: 600;
+}
+
+.procurement-pagination button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.procurement-pagination button:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+.procurement-pagination .gap {
+    min-width: 20px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    color: #B1B3AF;
+    font-size: 10px;
+}
+
 @media (max-width: 520px) {
 
     .procurement-section-header,
-    .procurement-toolbar {
+    .procurement-toolbar,
+    .procurement-footer {
         padding-right: 14px;
         padding-left: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .procurement-pagination button {
+        transition: none;
     }
 }
 

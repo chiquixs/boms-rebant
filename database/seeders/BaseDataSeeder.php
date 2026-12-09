@@ -10,7 +10,7 @@ class BaseDataSeeder extends Seeder
     /** Role dan platform dasar. Aman dijalankan berulang: data yang sudah ada dilewati. */
     public function run(): void
     {
-        foreach (['owner', 'admin', 'production'] as $name) {
+        foreach (['bisnis owner', 'admin', 'produksi'] as $name) {
             if (! DB::table('roles')->where('name', $name)->exists()) {
                 DB::table('roles')->insert(['name' => $name, 'created_at' => now(), 'updated_at' => now()]);
             }

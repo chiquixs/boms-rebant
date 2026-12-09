@@ -24,20 +24,29 @@ class ActivityLogController extends Controller
         $search = trim((string) $request->query('search', ''));
         $cacheKey = md5(json_encode([$request->url(), $request->query(), now()->toDateString()]));
 
+        $isPgsql = DB::connection()->getDriverName() === 'pgsql';
+        $likeOp = $isPgsql ? 'ilike' : 'like';
+
         $payload = BomsCache::remember(
             [BomsCache::DOMAIN_LOGS, BomsCache::DOMAIN_USERS],
             "admin_activity_logs:{$cacheKey}",
-            function () use ($request, $search): array {
+            function () use ($request, $search, $isPgsql, $likeOp): array {
                 $paginator = ActivityLog::with('user.role')
-                    ->when($search !== '', function ($q) use ($search) {
+                    ->when($search !== '', function ($q) use ($search, $isPgsql, $likeOp) {
                         $like = '%'.$search.'%';
 
-                        $q->where(fn ($w) => $w
-                            ->where('description', 'ilike', $like)
-                            ->orWhere('action', 'ilike', $like)
-                            ->orWhere('entity_type', 'ilike', $like)
-                            ->orWhereRaw('metadata::text ilike ?', [$like])
-                            ->orWhereHas('user', fn ($u) => $u->where('name', 'ilike', $like)));
+                        $q->where(function ($w) use ($like, $search, $isPgsql, $likeOp): void {
+                            $w->where('description', $likeOp, $like)
+                                ->orWhere('action', $likeOp, $like)
+                                ->orWhere('entity_type', $likeOp, $like)
+                                ->orWhereHas('user', fn ($u) => $u->where('name', $likeOp, $like));
+
+                            if ($isPgsql) {
+                                $w->orWhereRaw('metadata::text ilike ?', [$like]);
+                            } else {
+                                $w->orWhereRaw("LOWER(COALESCE(metadata, '')) LIKE ?", ['%'.mb_strtolower($search).'%']);
+                            }
+                        });
                     })
                     ->when($this->active($request, 'module'), fn ($q) => $q->where('entity_type', $request->module))
                     ->when($this->active($request, 'user') && isset(self::ROLE_MAP[$request->user]), fn ($q) => $q->whereHas('user.role', fn ($r) => $r->where('name', self::ROLE_MAP[$request->user])))

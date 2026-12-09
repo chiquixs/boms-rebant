@@ -312,19 +312,61 @@ $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.');
                             <td class="stock-number">{{ $fmt($material->current_stock) }} {{ $material->unit }}</td>
                             <td class="stock-number">{{ $fmt($material->safety_stock) }} {{ $material->unit }}</td>
                             <td class="stock-number">{{ $fmt($material->target_stock) }} {{ $material->unit }}</td>
-                            <td><strong class="procurement-recommendation">{{ $fmt($material->recommendation) }} {{ $material->unit }}</strong></td>
-
                             <td>
-                                <span class="procurement-stock-status low">
-                                    <span></span>
-                                    Rendah
-                                </span>
+                                @if ((float) $material->recommendation > 0)
+                                    <strong class="procurement-recommendation">{{ $fmt($material->recommendation) }} {{ $material->unit }}</strong>
+                                    @if ((float) ($material->on_order_qty ?? 0) > 0)
+                                        <span class="procurement-restock-note">
+                                            Dalam PO: {{ $fmt($material->on_order_qty) }} {{ $material->unit }}
+                                        </span>
+                                    @endif
+                                @else
+                                    <strong class="procurement-recommendation is-covered">0 {{ $material->unit }}</strong>
+                                    @if ((float) ($material->on_order_qty ?? 0) > 0)
+                                        <span class="procurement-restock-note">
+                                            Sudah dipesan: {{ $fmt($material->on_order_qty) }} {{ $material->unit }}
+                                        </span>
+                                    @endif
+                                @endif
                             </td>
 
                             <td>
-                                <button type="button" class="procurement-action-button review-restock-button">
-                                    Buat PO
-                                </button>
+                                <div class="procurement-status-cell">
+                                    <span class="procurement-stock-status low">
+                                        <span></span>
+                                        Rendah
+                                    </span>
+
+                                    @foreach ($material->active_pos ?? [] as $activePo)
+                                        <a
+                                            href="{{ $activePo['url'] }}"
+                                            class="procurement-restock-po"
+                                            title="Lihat detail {{ $activePo['po_no'] }}">
+                                            <span class="procurement-po-status {{ $activePo['status_class'] }}">
+                                                {{ $activePo['status_label'] }}
+                                            </span>
+                                            <span class="procurement-restock-po-meta">
+                                                {{ $activePo['po_no'] }} · {{ $fmt($activePo['qty_remaining']) }} {{ $material->unit }}
+                                            </span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </td>
+
+                            <td>
+                                @if ((float) $material->recommendation > 0 || empty($material->active_pos))
+                                    <button type="button" class="procurement-action-button review-restock-button">
+                                        Buat PO
+                                    </button>
+                                @else
+                                    @php($primaryPo = $material->active_pos[0])
+                                    <a
+                                        href="{{ $primaryPo['url'] }}"
+                                        class="procurement-detail-button"
+                                        title="Lihat purchase order yang sedang berjalan">
+                                        PO Berjalan
+                                    </a>
+                                @endif
                             </td>
                         </tr>
                         @empty
@@ -537,6 +579,15 @@ $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.');
                 <span>
                     Tidak ada purchase order yang sesuai dengan filter.
                 </span>
+            </div>
+
+            {{-- PAGINATION --}}
+            <div
+                class="procurement-footer"
+                id="poFooter"
+                hidden>
+                <span id="poPaginationInfo" aria-live="polite"></span>
+                <div class="procurement-pagination" id="poPagination"></div>
             </div>
 
         </div>
@@ -966,9 +1017,12 @@ $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.');
 
         /*
         |--------------------------------------------------------------------------
-        | Purchase Order Filter
+        | Purchase Order Filter & Pagination (10 per halaman)
         |--------------------------------------------------------------------------
         */
+
+        const PO_PER_PAGE = 10;
+        let poCurrentPage = 1;
 
         const poSearch =
             document.getElementById('poSearch');
@@ -976,16 +1030,123 @@ $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.');
         const poStatusFilter =
             document.getElementById('poStatusFilter');
 
-        const poRows =
-            document.querySelectorAll(
-                '#poTableBody tr'
-            );
+        const poRows = Array.from(
+            document.querySelectorAll('#poTableBody tr[data-search]')
+        );
 
         const poEmpty =
             document.getElementById('poEmpty');
 
+        const poFooter =
+            document.getElementById('poFooter');
 
-        function filterPurchaseOrders() {
+        const poPaginationInfo =
+            document.getElementById('poPaginationInfo');
+
+        const poPagination =
+            document.getElementById('poPagination');
+
+
+        function buildPoPaginationPages(currentPage, totalPages) {
+            if (totalPages <= 7) {
+                return Array.from({ length: totalPages }, function(_, i) {
+                    return i + 1;
+                });
+            }
+
+            const pages = [1];
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
+
+            if (start > 2) {
+                pages.push('...');
+            }
+
+            for (let p = start; p <= end; p++) {
+                pages.push(p);
+            }
+
+            if (end < totalPages - 1) {
+                pages.push('...');
+            }
+
+            pages.push(totalPages);
+
+            return pages;
+        }
+
+
+        function renderPoPagination(totalFiltered, totalPages, startIndex, shownCount) {
+            if (!poFooter || !poPaginationInfo || !poPagination) {
+                return;
+            }
+
+            if (totalFiltered === 0 || shownCount <= 0) {
+                poFooter.hidden = true;
+                poPaginationInfo.textContent = '';
+                poPagination.innerHTML = '';
+                return;
+            }
+
+            poFooter.hidden = false;
+            poPaginationInfo.textContent =
+                'Menampilkan ' +
+                (startIndex + 1) +
+                '–' +
+                (startIndex + shownCount) +
+                ' dari ' +
+                totalFiltered +
+                ' purchase order';
+
+            if (totalPages <= 1) {
+                poPagination.innerHTML = '';
+                return;
+            }
+
+            let html =
+                '<button type="button" data-page="' +
+                (poCurrentPage - 1) +
+                '"' +
+                (poCurrentPage === 1 ? ' disabled' : '') +
+                ' aria-label="Sebelumnya">&lsaquo;</button>';
+
+            buildPoPaginationPages(poCurrentPage, totalPages).forEach(function(item) {
+                if (item === '...') {
+                    html += '<span class="gap">&hellip;</span>';
+                    return;
+                }
+
+                html +=
+                    '<button type="button" data-page="' +
+                    item +
+                    '" class="' +
+                    (item === poCurrentPage ? 'active' : '') +
+                    '">' +
+                    item +
+                    '</button>';
+            });
+
+            html +=
+                '<button type="button" data-page="' +
+                (poCurrentPage + 1) +
+                '"' +
+                (poCurrentPage === totalPages ? ' disabled' : '') +
+                ' aria-label="Berikutnya">&rsaquo;</button>';
+
+            poPagination.innerHTML = html;
+        }
+
+
+        function filterPurchaseOrders(resetPage) {
+            if (resetPage) {
+                poCurrentPage = 1;
+            }
+
+            if (poRows.length === 0) {
+                poEmpty.style.display = 'none';
+                renderPoPagination(0, 1, 0, 0);
+                return;
+            }
 
             const keyword =
                 poSearch.value
@@ -995,18 +1156,16 @@ $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.');
             const status =
                 poStatusFilter.value;
 
-            let visibleRows = 0;
-
+            const matchedRows = [];
 
             poRows.forEach(function(row) {
 
                 const searchText =
-                    row.dataset.search
+                    (row.dataset.search || '')
                     .toLowerCase();
 
                 const rowStatus =
-                    row.dataset.status;
-
+                    row.dataset.status || '';
 
                 const searchMatch =
                     searchText.includes(keyword);
@@ -1015,41 +1174,74 @@ $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 3, '.', ''), '0'), '.');
                     status === 'all' ||
                     status === rowStatus;
 
-
-                const show =
-                    searchMatch &&
-                    statusMatch;
-
-
-                row.style.display =
-                    show ? '' : 'none';
-
-
-                if (show) {
-                    visibleRows++;
+                if (searchMatch && statusMatch) {
+                    matchedRows.push(row);
+                } else {
+                    row.style.display = 'none';
                 }
 
             });
 
+            const totalPages = Math.max(
+                1,
+                Math.ceil(matchedRows.length / PO_PER_PAGE)
+            );
+
+            poCurrentPage = Math.min(Math.max(1, poCurrentPage), totalPages);
+
+            const start = (poCurrentPage - 1) * PO_PER_PAGE;
+            const end = start + PO_PER_PAGE;
+            let shownCount = 0;
+
+            matchedRows.forEach(function(row, idx) {
+                const inPage = idx >= start && idx < end;
+                row.style.display = inPage ? '' : 'none';
+                if (inPage) {
+                    shownCount++;
+                }
+            });
 
             poEmpty.style.display =
-                visibleRows === 0 ?
+                matchedRows.length === 0 ?
                 'flex' :
                 'none';
 
+            renderPoPagination(matchedRows.length, totalPages, start, shownCount);
         }
 
 
         poSearch.addEventListener(
             'input',
-            filterPurchaseOrders
+            function() {
+                filterPurchaseOrders(true);
+            }
         );
 
 
         poStatusFilter.addEventListener(
             'change',
-            filterPurchaseOrders
+            function() {
+                filterPurchaseOrders(true);
+            }
         );
+
+
+        if (poPagination) {
+            poPagination.addEventListener('click', function(event) {
+                const button = event.target.closest('button[data-page]');
+                if (!button || button.disabled) {
+                    return;
+                }
+
+                const targetPage = Number(button.dataset.page);
+                if (!Number.isFinite(targetPage) || targetPage === poCurrentPage) {
+                    return;
+                }
+
+                poCurrentPage = targetPage;
+                filterPurchaseOrders(false);
+            });
+        }
 
 
 

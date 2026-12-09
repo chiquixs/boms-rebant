@@ -573,6 +573,10 @@
     white-space: nowrap;
 }
 
+.dashboard-restock-qty.covered {
+    color: var(--green-dark);
+}
+
 .dashboard-procurement-status {
     display: inline-flex;
     align-items: center;

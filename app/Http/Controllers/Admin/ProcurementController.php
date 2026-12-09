@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\MaterialShortage;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
@@ -25,19 +26,70 @@ class ProcurementController extends Controller
             [BomsCache::DOMAIN_MATERIALS, BomsCache::DOMAIN_PROCUREMENT],
             'admin_procurement:'.now()->format('Y-m'),
             function (): array {
+                $purchaseOrders = PurchaseOrder::with(['supplier', 'items'])
+                    ->orderByDesc('created_at')
+                    ->get();
+
+                $activePosByMaterial = [];
+
+                foreach ($purchaseOrders as $po) {
+                    if (! in_array($po->status, [
+                        PurchaseOrder::STATUS_ORDERED,
+                        PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
+                    ], true)) {
+                        continue;
+                    }
+
+                    foreach ($po->items as $item) {
+                        $qtyRemaining = max((float) $item->qty_ordered - (float) $item->qty_received, 0);
+                        if ($qtyRemaining <= 0) {
+                            continue;
+                        }
+
+                        $materialId = (int) $item->raw_material_id;
+                        if (! isset($activePosByMaterial[$materialId])) {
+                            $activePosByMaterial[$materialId] = [
+                                'on_order_qty' => 0.0,
+                                'pos' => [],
+                            ];
+                        }
+
+                        $activePosByMaterial[$materialId]['on_order_qty'] += $qtyRemaining;
+
+                        if (! isset($activePosByMaterial[$materialId]['pos'][$po->id])) {
+                            $activePosByMaterial[$materialId]['pos'][$po->id] = [
+                                'po_no' => $po->po_no,
+                                'status' => $po->status,
+                                'status_label' => $po->status_label,
+                                'status_class' => $po->status_class,
+                                'supplier_name' => $po->supplier?->name,
+                                'qty_remaining' => 0.0,
+                            ];
+                        }
+
+                        $activePosByMaterial[$materialId]['pos'][$po->id]['qty_remaining'] += $qtyRemaining;
+                    }
+                }
+
                 $restockMaterials = RawMaterial::where('is_active', true)
                     ->whereColumn('current_stock', '<', 'safety_stock')
                     ->orderBy('name')
                     ->get()
-                    ->map(fn (RawMaterial $m): array => [
-                        'attributes' => $m->getAttributes(),
-                        'recommendation' => max($m->target_stock - $m->current_stock, 0),
-                    ])
-                    ->all();
+                    ->map(function (RawMaterial $m) use ($activePosByMaterial): array {
+                        $baseRecommendation = max((float) $m->target_stock - (float) $m->current_stock, 0);
+                        $activeData = $activePosByMaterial[$m->id] ?? ['on_order_qty' => 0.0, 'pos' => []];
+                        $onOrderQty = round((float) $activeData['on_order_qty'], 3);
+                        $remainingRecommendation = round(max($baseRecommendation - $onOrderQty, 0), 3);
 
-                $purchaseOrders = PurchaseOrder::with(['supplier', 'items'])
-                    ->orderByDesc('created_at')
-                    ->get();
+                        return [
+                            'attributes' => $m->getAttributes(),
+                            'base_recommendation' => round($baseRecommendation, 3),
+                            'on_order_qty' => $onOrderQty,
+                            'recommendation' => $remainingRecommendation,
+                            'active_pos' => array_values($activeData['pos']),
+                        ];
+                    })
+                    ->all();
 
                 $activePoCount = $purchaseOrders->whereIn('status', [
                     PurchaseOrder::STATUS_ORDERED,
@@ -93,7 +145,13 @@ class ProcurementController extends Controller
         $restockMaterials = new EloquentCollection(collect($payload['restockMaterials'])->map(function (array $row): RawMaterial {
             /** @var RawMaterial $material */
             $material = BomsCache::hydrateModel(RawMaterial::class, $row['attributes']);
+            $material->base_recommendation = $row['base_recommendation'] ?? $row['recommendation'];
+            $material->on_order_qty = $row['on_order_qty'] ?? 0.0;
             $material->recommendation = $row['recommendation'];
+            $material->active_pos = collect($row['active_pos'] ?? [])->map(fn (array $po): array => [
+                ...$po,
+                'url' => route('admin.procurement.show', $po['po_no']),
+            ])->all();
 
             return $material;
         })->all());
@@ -174,6 +232,11 @@ class ProcurementController extends Controller
 
         // Di luar transaksi: PO sudah tersimpan, email gagal tidak membatalkannya
         $sent = app(PurchaseOrderNotifier::class)->send($po);
+
+        ActivityLog::record('create', 'procurement', $po->id, "Purchase Order {$po->po_no} dibuat.", [
+            'title' => $po->po_no,
+            'subtitle' => ($po->supplier?->name ?? 'Supplier').' · '.$material->name,
+        ]);
 
         return redirect()
             ->route('admin.procurement.index')
@@ -271,6 +334,14 @@ class ProcurementController extends Controller
 
         // Di luar transaksi: kirim email per PO
         $notifier = app(PurchaseOrderNotifier::class);
+        EloquentCollection::make($createdPos->all())->loadMissing('supplier');
+
+        foreach ($createdPos as $po) {
+            ActivityLog::record('create', 'procurement', $po->id, "Purchase Order {$po->po_no} dibuat dari shortage.", [
+                'title' => $po->po_no,
+                'subtitle' => $po->supplier?->name ?? 'Procurement dari Shortage',
+            ]);
+        }
 
         return response()->json([
             'success' => true,
@@ -399,6 +470,11 @@ class ProcurementController extends Controller
                     : ($anyReceived ? PurchaseOrder::STATUS_PARTIALLY_RECEIVED : PurchaseOrder::STATUS_ORDERED),
             ]);
         });
+
+        ActivityLog::record('update', 'procurement', $purchaseOrder->id, "Penerimaan barang PO {$purchaseOrder->po_no} dicatat.", [
+            'title' => $purchaseOrder->po_no,
+            'subtitle' => $purchaseOrder->fresh()->status_label,
+        ]);
 
         return redirect()
             ->route('admin.procurement.show', $purchaseOrder->po_no)

@@ -478,12 +478,12 @@
                     </div>
 
                     <div class="dashboard-procurement-right">
-                        <span class="dashboard-restock-qty">
+                        <span class="dashboard-restock-qty {{ !empty($item['is_covered']) ? 'covered' : '' }}">
                             {{ $item['recommend'] }}
                         </span>
 
-                        <span class="dashboard-procurement-status recommendation">
-                            Rekomendasi
+                        <span class="dashboard-procurement-status {{ !empty($item['is_covered']) ? 'ordered' : 'recommendation' }}">
+                            {{ !empty($item['is_covered']) ? 'PO Berjalan' : 'Rekomendasi' }}
                         </span>
                     </div>
 
@@ -530,7 +530,7 @@
                         </div>
 
                         <div>
-                            <strong>{{ $po['po_no'] }}</strong>
+                            <a href="{{ $po['url'] }}" class="dashboard-order-id" style="color:inherit;font-weight:700;text-decoration:none;">{{ $po['po_no'] }}</a>
                             <span>{{ $po['detail'] }}</span>
                         </div>
                     </div>
