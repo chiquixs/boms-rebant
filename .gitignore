@@ -22,6 +22,10 @@
 /storage/pail
 /vendor
 _ide_helper.php
+/database/*.sqlite
+/playwright-report
+/test-results
+/.e2e-tmp
 Homestead.json
 Homestead.yaml
 Thumbs.db
