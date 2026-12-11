@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Providers;
-
+use Illuminate\Support\Facades\URL;
 use App\Auth\CachedEloquentUserProvider;
 use App\Models\ActivityLog;
 use App\Models\Category;
@@ -46,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if ($this->app->environment('production')) {
+    URL::forceScheme('https');
+}
         Auth::provider('cached-eloquent', function (Application $app, array $config): CachedEloquentUserProvider {
             return new CachedEloquentUserProvider($app['hash'], $config['model']);
         });
